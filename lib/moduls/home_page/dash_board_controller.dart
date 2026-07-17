@@ -6,10 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:get/get.dart';
 import '../../app_routes.dart';
+import '../../environments .dart';
 import '../../model/dash_board_model/location_master.dart';
 import '../../model/docket_model/docket.dart';
 import '../../model/docket_model/docket_credential.dart';
 import '../../model/method_channel_model/method_channel.dart';
+import '../../model/login_model/menu_access_model.dart';
 import '../../utils/logging.dart';
 import '../../utils/pref.dart';
 import '../../utils/tmsapi_method.dart';
@@ -31,14 +33,96 @@ class DashBoardController extends GetxController {
   };
 
   final log = logger;
+  var filteredDashBoardList = <String>[].obs;
 
   @override
   void onInit() async {
     await locationMasterDataApi();
+    await fetchMenuAccess();
     if (!(Pref().getBranchCode() == 'HQTR')) {
       Pref().saveBaseLocation(val: Pref().getBranchCode());
     }
     super.onInit();
+  }
+
+  Future<void> fetchMenuAccess() async {
+    try {
+      var body = jsonEncode({"userID": Pref().getUserId()});
+      WebService.logger.i("Fetching Menu Access with body: $body");
+
+      final dio.Response response = await WebService.tmsPostRequest(
+        url: ApiService.menuAccessDetails,
+        body: body,
+      );
+
+      if (response.statusCode == 200) {
+        WebService.logger.d("Menu Access Response: ${response.data}");
+        var res = menuAccessResponseFromJson(response.data);
+        if (res.status == 200) {
+          await Pref().saveMenuAccess(val: response.data);
+          updateFilteredDashboard(res.data);
+        }
+      }
+    } catch (e) {
+      WebService.logger.e("Error fetching menu access", error: e);
+      // Fallback to local storage if API fails
+      String savedAccess = Pref().getMenuAccess();
+      if (savedAccess.isNotEmpty) {
+        var res = menuAccessResponseFromJson(savedAccess);
+        updateFilteredDashboard(res.data);
+      } else {
+        // If no saved access, show default or empty
+        filteredDashBoardList.assignAll(AppEnvironments.dashBordList);
+      }
+    }
+  }
+
+  void updateFilteredDashboard(List<MenuAccessItem> accessList) {
+    Map<String, String> menuMapping = {
+      "Quick Docket": "quickDocket",
+      "GCN": "gcn",
+      "Manifest": "manifest",
+      "Arrival": "arrival",
+      "Stock Update": "stockUpdate",
+      "DRS": "drs",
+      "POD": "pod",
+      "UnloadingSheet": "unloadingSheet",
+      "Attendance": "attendance",
+      "Tracking": "tracking",
+      "OutwardScan": "manifest", // Mapping OutwardScan to manifest as well
+    };
+
+    List<String> allowedMenus = [];
+    for (var access in accessList) {
+      if (access.hasAccess) {
+        String? key = menuMapping[access.menuName];
+        if (key != null) {
+          allowedMenus.add(key);
+          // If they have DRS access, also give DRS Generate access
+          if (key == "drs") {
+            allowedMenus.add("drsGenerate");
+          }
+        }
+      }
+    }
+
+    // Always include some menus if they are not in the API but should be shown
+    // or keep the order from AppEnvironments.dashBordList
+    List<String> result = [];
+    for (var original in AppEnvironments.dashBordList) {
+      if (allowedMenus.contains(original)) {
+        result.add(original);
+      }
+    }
+    
+    // If no rights found, maybe show all or some default (to avoid empty screen if API is wrong)
+    if (result.isEmpty && accessList.isNotEmpty) {
+       // logic if needed
+    } else if (accessList.isEmpty) {
+       result = AppEnvironments.dashBordList;
+    }
+
+    filteredDashBoardList.assignAll(result);
   }
 
   Future<dynamic> setScheduler() async {

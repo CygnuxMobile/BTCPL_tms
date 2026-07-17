@@ -123,12 +123,12 @@ class _DashBordScreenState extends State<DashBordScreen> {
                   ),
                 const SizedBox(height: 20),
                 Flexible(
-                  child: GridView.count(
+                  child: Obx(() => GridView.count(
                     crossAxisCount: 2,
                     crossAxisSpacing: 20,
                     mainAxisSpacing: 20,
                     children: [
-                      for (var module in dashBordList)
+                      for (var module in ctrl.filteredDashBoardList)
                         if (module == 'quickDocket')
                           DashBoardContainer(
                             text: 'Quick Docket',
@@ -323,7 +323,7 @@ class _DashBordScreenState extends State<DashBordScreen> {
                             },
                           )
                     ],
-                  ),
+                  )),
                 ),
               ],
             ),

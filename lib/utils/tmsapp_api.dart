@@ -8,6 +8,7 @@ class ApiService {
 
   ///subUrl
   static String login = '${baseUrl}V1/Authenticate/Login';
+  static String menuAccessDetails = '${baseUrl}V1/Authenticate/MenuAccessDetails';
   static String getLocationMasterData = '${baseUrl}V1/Master/GetLocationMasterData';
   static String getBarCodePrintByGCN = '${baseUrl}V1/Operation/GetBarCodePrintByGCN';
   static String checkValidSerialNo = '${baseUrl}V1/Operation/CheckValidSerialNo';

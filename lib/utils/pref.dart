@@ -26,6 +26,7 @@ class PrefId {
   String checkOutId = 'checkOutId';
   String checkInTime = 'checkInTime';
   String attendanceId = 'attendanceId';
+  String menuAccess = 'menuAccess';
 }
 
 class Pref {
@@ -176,6 +177,11 @@ class Pref {
   Future<void> saveAttendanceId({required String val}) async => await _sharedPreferences.setString(PrefId().attendanceId, val);
 
   String getAttendanceId() => _sharedPreferences.getString(PrefId().attendanceId) ?? '0';
+
+  ///Save Menu Access
+  Future<void> saveMenuAccess({required String val}) async => await _sharedPreferences.setString(PrefId().menuAccess, val);
+
+  String getMenuAccess() => _sharedPreferences.getString(PrefId().menuAccess) ?? '';
 
   Future<void> logout() async {
     await _sharedPreferences.clear();
