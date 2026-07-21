@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import '../../app_routes.dart';
 import '../../environments .dart';
 import '../../model/dash_board_model/location_master.dart';
+import '../../model/dash_board_model/company_model.dart';
 import '../../model/docket_model/docket.dart';
 import '../../model/docket_model/docket_credential.dart';
 import '../../model/method_channel_model/method_channel.dart';
@@ -20,6 +21,8 @@ import '../manifest_page/manifest_controller.dart';
 
 class DashBoardController extends GetxController {
   RxList<LocationList> location = <LocationList>[].obs;
+  RxList<CompanyList> companies = <CompanyList>[].obs;
+  RxString selectedCompanyName = ''.obs;
   TextEditingController docketNumber = TextEditingController();
   TextEditingController thcNumber = TextEditingController();
   TextEditingController podNumber = TextEditingController();
@@ -37,12 +40,36 @@ class DashBoardController extends GetxController {
 
   @override
   void onInit() async {
+    await getCompanyApi();
     await locationMasterDataApi();
     await fetchMenuAccess();
     if (!(Pref().getBranchCode() == 'HQTR')) {
       Pref().saveBaseLocation(val: Pref().getBranchCode());
     }
     super.onInit();
+  }
+
+  Future<void> getCompanyApi() async {
+    try {
+      final dio.Response response = await WebService.tmsPostRequest(url: ApiService.getCompany, body: "");
+      if (response.statusCode == 200) {
+        GetCompanyModel companyModel = getCompanyModelFromJson(response.data);
+        companies.assignAll(companyModel.data);
+        
+        // If there's a saved company code, set the initial selected company name
+        String savedCompanyCode = Pref().getCompanyCode();
+        if (savedCompanyCode.isNotEmpty) {
+          for (var company in companies) {
+            if (company.companyCode == savedCompanyCode) {
+              selectedCompanyName.value = company.companyName;
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      WebService.logger.e("Error fetching companies", error: e);
+    }
   }
 
   Future<void> fetchMenuAccess() async {
@@ -142,6 +169,14 @@ class DashBoardController extends GetxController {
     String locationCode = locationName.split("-")[0].replaceAll(" ", '');
 
     await Pref().saveBaseLocation(val: locationCode);
+    location.refresh();
+  }
+
+  Future<void> getNextLocationCode(String value) async {
+    String locationName = value;
+    String locationCode = locationName.split("-")[0].replaceAll(" ", '');
+
+    await Pref().saveNextLocation(val: locationCode);
     location.refresh();
   }
 

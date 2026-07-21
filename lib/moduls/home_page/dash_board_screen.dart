@@ -73,6 +73,36 @@ class _DashBordScreenState extends State<DashBordScreen> {
             child: Column(
               children: [
                 SizedBox(height: AppSize.size(context).height * 0.02),
+                Obx(
+                  () => Dropdown(
+                    height: 25.0.obs,
+                    icon: const HugeIcon(
+                      icon: HugeIcons.strokeRoundedLibrary,
+                      color: Color(0xff232F34),
+                      size: 25,
+                    ),
+                    enabled: true.obs,
+                    isSize: false,
+                    boxDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey, width: 1),
+                    ),
+                    text: ctrl.selectedCompanyName.value.isEmpty ? '  Select Company '.obs : '  ${ctrl.selectedCompanyName.value}'.obs,
+                    list: ctrl.companies.map((e) => e.companyName).toList(),
+                    onChanged: (value) async {
+                      if (value != null) {
+                        ctrl.selectedCompanyName.value = value;
+                        for (var company in ctrl.companies) {
+                          if (company.companyName == value) {
+                            await Pref().saveCompanyCode(val: company.companyCode);
+                            break;
+                          }
+                        }
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
                 if (Pref().getBranchCode() == 'HQTR')
                   Obx(
                     () => Dropdown(
@@ -155,45 +185,6 @@ class _DashBordScreenState extends State<DashBordScreen> {
                               Get.toNamed(AppRoutes.manifestScreen);
                             },
                           )
-                        else if (module == 'manifestWithoutScening')
-                          DashBoardContainer(
-                            text: 'Manifest Without Scanning',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedDocumentCode,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              webViewEnum = WebViewEnum.manifest;
-                              Get.toNamed(AppRoutes.webViewScreen);
-                            },
-                          )
-                        else if (module == 'thcWithoutScening')
-                          DashBoardContainer(
-                            text: 'Thc',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedDeliveryTruck01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              webViewEnum = WebViewEnum.thc;
-                              Get.toNamed(AppRoutes.webViewScreen);
-                            },
-                          )
-                        else if (module == 'arrivalWithoutScening')
-                          DashBoardContainer(
-                            text: 'Arrival Without Scanning',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedLocation01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              webViewEnum = WebViewEnum.arrival;
-                              Get.toNamed(AppRoutes.webViewScreen);
-                            },
-                          )
                         else if (module == 'arrival')
                           DashBoardContainer(
                             text: 'Arrival',
@@ -222,19 +213,6 @@ class _DashBordScreenState extends State<DashBordScreen> {
                               } else {
                                 stockUpdateBottomSheetArrival(context);
                               }
-                            },
-                          )
-                        else if (module == 'stockUpdateWithoutScening')
-                          DashBoardContainer(
-                            text: 'StockUpdate Without Scanning',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedPackageOpen,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              webViewEnum = WebViewEnum.stockUpdate;
-                              Get.toNamed(AppRoutes.webViewScreen);
                             },
                           )
                         else if (module == 'drs')

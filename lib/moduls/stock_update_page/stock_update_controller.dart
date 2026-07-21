@@ -115,48 +115,46 @@ class StockUpdateController extends GetxController {
     int damageCount = 0;
     bsSerialListTemp.clear();
     for (var item in docketBcSerialList) {
-      bsSerialListTemp.add(BsSerial(
-        dockno: item.dockno,
-        docksf: item.docksf,
-        bcSerialNo: item.bcSerialNo,
-        mf: item.mf,
-        thc: item.thc,
-      ));
-      if (mergedMap.containsKey(item.dockno)) {
-        final mergedItem = mergedMap[item.dockno]!;
-        mergedItem.damageImages!.addAll(item.damageImages ?? <String>[]);
-        mergedItem.pillFillImages!.addAll(item.pillFillImages ?? <String>[]);
-        if (item.isPillFill.value == true) {
-          pillFillCount += 1;
-          print(pillFillCount);
-          mergedItem.pillFillAgeCount = pillFillCount;
-          print(mergedItem.pillFillAgeCount);
-        }
-        if (item.isDamage.value == true) {
-          damageCount += 1;
-          print("<${damageCount}>");
-          mergedItem.damageAgeCount = damageCount;
-          print(mergedItem.damageAgeCount);
-        }
-      } else {
-        final newItem = DocketBcSerialList(
+      if (item.isScan.value) {
+        bsSerialListTemp.add(BsSerial(
           dockno: item.dockno,
           docksf: item.docksf,
           bcSerialNo: item.bcSerialNo,
           mf: item.mf,
           thc: item.thc,
-          isScan: item.isScan,
-          isAccess: item.isAccess,
-          isDamage: item.isDamage,
-          isPillFill: item.isPillFill,
-          isShortage: item.isShortage,
-          pillFillAgeCount: item.isPillFill.value ? pillFillCount += 1 : 0,
-          damageAgeCount: item.isDamage.value ? damageCount += 1 : 0,
-          damageImages: List.from(item.damageImages ?? <String>[]),
-          pillFillImages: List.from(item.pillFillImages ?? <String>[]),
-        );
+        ));
+        if (mergedMap.containsKey(item.dockno)) {
+          final mergedItem = mergedMap[item.dockno]!;
+          mergedItem.damageImages!.addAll(item.damageImages ?? <String>[]);
+          mergedItem.pillFillImages!.addAll(item.pillFillImages ?? <String>[]);
+          if (item.isPillFill.value == true) {
+            pillFillCount += 1;
+            mergedItem.pillFillAgeCount = pillFillCount;
+          }
+          if (item.isDamage.value == true) {
+            damageCount += 1;
+            mergedItem.damageAgeCount = damageCount;
+          }
+        } else {
+          final newItem = DocketBcSerialList(
+            dockno: item.dockno,
+            docksf: item.docksf,
+            bcSerialNo: item.bcSerialNo,
+            mf: item.mf,
+            thc: item.thc,
+            isScan: item.isScan,
+            isAccess: item.isAccess,
+            isDamage: item.isDamage,
+            isPillFill: item.isPillFill,
+            isShortage: item.isShortage,
+            pillFillAgeCount: item.isPillFill.value ? pillFillCount += 1 : 0,
+            damageAgeCount: item.isDamage.value ? damageCount += 1 : 0,
+            damageImages: List.from(item.damageImages ?? <String>[]),
+            pillFillImages: List.from(item.pillFillImages ?? <String>[]),
+          );
 
-        mergedMap[item.dockno] = newItem;
+          mergedMap[item.dockno] = newItem;
+        }
       }
     }
     final mergedList = mergedMap.values.toList();
@@ -242,7 +240,10 @@ class StockUpdateController extends GetxController {
   }
 
   StockUpdatecheckScan(BuildContext context, String code, bool isQr) {
-    bool isContain = docketBcSerialList.any((element) => element.bcSerialNo == code);
+    String scannedCode = code.trim();
+    bool isContain = docketBcSerialList.any((element) => 
+      element.bcSerialNo == scannedCode || element.dockno == scannedCode);
+    
     bsScanController.clear();
 
     if (isContain) {
@@ -250,13 +251,17 @@ class StockUpdateController extends GetxController {
         Get.back();
       }
       TmsToast.msg('Success');
+      
+      // Auto select all matching items
       for (var data in docketBcSerialList) {
-        if (data.bcSerialNo == code) {
+        if (data.bcSerialNo == scannedCode || data.dockno == scannedCode) {
           data.isScan.value = true;
         }
       }
 
-      final index = docketBcSerialList.indexWhere((element) => element.bcSerialNo == code);
+      // Find the first matching index to open the details screen
+      final index = docketBcSerialList.indexWhere((element) => 
+        element.bcSerialNo == scannedCode || element.dockno == scannedCode);
 
       BSNumberController.text = docketBcSerialList[index].bcSerialNo;
       Get.to(StockUpdateScannedDocketNumberScreen(
@@ -299,11 +304,17 @@ class StockUpdateController extends GetxController {
       TmsToast.msg('please scan at-least one number');
     } else {
       AppLoader().show();
+      String requestBody = stockUpdateDetailsToJson(mergeDocketBcSerialList(index));
+      WebService.logger.i("Stock Update Request: $requestBody");
+
       var response = await WebService.tmsPostRequest(
         url: ApiService.stockUpdateDetails,
-        body: stockUpdateDetailsToJson(mergeDocketBcSerialList(index)),
+        body: requestBody,
       );
       AppLoader().hide();
+
+      WebService.logger.i("Stock Update Response: ${response.data}");
+
       try {
         if (response.statusCode == 200) {
           stockUpdateSubmitResponse = stockUpdateSubmitResponseFromJson(response.data);

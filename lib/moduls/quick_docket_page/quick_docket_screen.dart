@@ -12,6 +12,7 @@ import '../../widgets/dashboard_widgets/custom_drawer.dart';
 import '../../widgets/tms_button.dart';
 import '../../widgets/tms_normaltext.dart';
 import '../../widgets/tost.dart';
+import '../home_page/dash_board_controller.dart';
 
 class QuickDocketScreen extends StatefulWidget {
   const QuickDocketScreen({super.key});
@@ -26,6 +27,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
   final SizedBox _sizedBox12 = const SizedBox(height: 12);
 
   late QuickDocketController quickDocketController;
+  DashBoardController ctrl = Get.find<DashBoardController>();
 
   @override
   void initState() {
@@ -36,8 +38,11 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
   }
 
   GlobalKey<FormState> originLocationFromKey = GlobalKey<FormState>();
+  GlobalKey<FormState> destinationLocationFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> destinationFromKey = GlobalKey<FormState>();
+  GlobalKey<FormState> fromLocationFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> cityFromKey = GlobalKey<FormState>();
+  GlobalKey<FormState> fromCityFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> transitModeFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> billingTypeFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> consignorFromKey = GlobalKey<FormState>();
@@ -99,12 +104,86 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                         ],
                       ),
                       _sizedBox12,
+                      eWayBillTextField(),
+                      _sizedBox12,
                       Padding(
                         padding: const EdgeInsets.only(right: 10, bottom: 10),
                         child: const TmsText(text: 'Origin Location', fontSize: 12),
                       ),
-                      originLocationDropdown(context),
+                      locationDropdown(
+                        context: context,
+                        globalKey: originLocationFromKey,
+                        selectedValue: Pref().getBaseLocation(),
+                        onChanged: (value) async {
+                          await ctrl.getLocationCode(value);
+                        },
+                        validatorLabel: 'Origin Location',
+                        excludeValue: Pref().getNextLocation(),
+                      ),
                       _sizedBox12,
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10, bottom: 10),
+                        child: const TmsText(text: 'Destination Location', fontSize: 12),
+                      ),
+                      locationDropdown(
+                        context: context,
+                        globalKey: destinationLocationFromKey,
+                        selectedValue: Pref().getNextLocation(),
+                        onChanged: (value) async {
+                          await ctrl.getNextLocationCode(value);
+                        },
+                        validatorLabel: 'Destination Location',
+                        excludeValue: Pref().getBaseLocation(),
+                      ),
+                      _sizedBox12,
+                      Row(
+                        children: [
+                          const TmsText(text: 'From City', fontSize: 12),
+                          Spacer(),
+                        ],
+                      ),
+                      if (quickDocketController.isFreeText.value) ...{
+                        fromLocationDropdown(context),
+                      } else ...{
+                        Form(
+                          key: fromLocationFromKey,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: Colors.grey, width: 1),
+                            ),
+                            padding: const EdgeInsets.only(left: 8),
+                            width: double.infinity,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: TextFormField(
+                                controller: quickDocketController.fromCityController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(RegExp(r'[A-Z ]')),
+                                ],
+                                onChanged: (value) {
+                                  quickDocketController.fromCityController.text.trim();
+                                },
+                                decoration: const InputDecoration(
+                                  labelText: 'Enter from city',
+                                  labelStyle: TextStyle(color: Colors.black),
+                                  border: InputBorder.none,
+                                ),
+                                keyboardType: TextInputType.text,
+                                textCapitalization: TextCapitalization.characters,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Enter from city';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      },
+                      _sizedBox,
+
                       Row(
                         children: [
                           const TmsText(text: 'To City', fontSize: 12),
@@ -190,8 +269,6 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                       docketNoTextField(),
                       _sizedBox12,
                       invoiceNoTextField(),
-                      _sizedBox12,
-                      eWayBillTextField(),
                       const SizedBox(
                         height: 30,
                       ),
@@ -205,8 +282,10 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                             approxWeightFromKey: approxWeightFromKey,
                             billingTypeFromKey: billingTypeFromKey,
                             cityFromKey: cityFromKey,
+                            fromCityFromKey: fromCityFromKey,
                             invoiceNoFromKey: invoiceNoFromKey,
                             originLocationFromKey: originLocationFromKey,
+                            destinationLocationFromKey: destinationLocationFromKey,
                             consignorFromKey: consignorFromKey,
                             consigneeFromKey: consigneeFromKey,
                             transitModeFromKey: transitModeFromKey,
@@ -224,7 +303,14 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
     );
   }
 
-  originLocationDropdown(context) {
+  locationDropdown({
+    required BuildContext context,
+    required GlobalKey<FormState> globalKey,
+    required String selectedValue,
+    required Function(String) onChanged,
+    required String validatorLabel,
+    String? excludeValue,
+  }) {
     if (Pref().getBranchCode() == 'HQTR') {
       return Obx(
         () => Dropdown(
@@ -236,17 +322,20 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
           ),
           enabled: true.obs,
           isSize: false,
-          text: Pref().getBaseLocation().isEmpty
-              ? '  Select Location '.obs
-              : '  ${Pref().getBaseLocation()}'.obs,
-          list: ctrl.location.map((element) => '${element.locCode} - ${element.locName}').toList(),
+          text: selectedValue.isEmpty ? '  Select Location '.obs : '  $selectedValue'.obs,
+          list: ctrl.location
+              .where((element) => element.locCode != excludeValue)
+              .map((element) => '${element.locCode} - ${element.locName}')
+              .toList(),
           onChanged: (value) async {
-            await ctrl.getLocationCode(value!);
+            if (value != null) {
+              await onChanged(value);
+            }
           },
-          globalKey: originLocationFromKey,
+          globalKey: globalKey,
           validator: (value) {
-            if (Pref().getBaseLocation().isEmpty) {
-              return 'Please Select Origin Location ';
+            if (selectedValue.isEmpty) {
+              return 'Please Select $validatorLabel ';
             }
             return null;
           },
@@ -264,7 +353,6 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
         isSize: false,
         boxDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          // color: const Color(0xFFE9ECEF),
           border: Border.all(color: Colors.grey, width: 1),
         ),
         text: Pref().getBaseLocation().isEmpty
@@ -274,6 +362,41 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
         onChanged: (String) {},
       );
     }
+  }
+
+  fromLocationDropdown(context) {
+    return Obx(
+      () => Form(
+        key: fromLocationFromKey,
+        child: Dropdown(
+          icon: const HugeIcon(
+            icon: HugeIcons.strokeRoundedNote01,
+            color: Color(0xff232F34),
+            size: 25,
+          ),
+          enabled: true.obs,
+          height: 25.0.obs,
+          isSize: false,
+          text: '  Select from city '.obs,
+          list: quickDocketController.cityList
+              .map((element) => '${element.location} - ${element.cityCode}')
+              .toList(),
+          onChanged: (value) async {
+            if (value != null) {
+              quickDocketController.fromCityController.text = value.split("-").first;
+              quickDocketController.selectFromCityCode = int.parse(value.split("-").last);
+            }
+          },
+          globalKey: fromCityFromKey,
+          validator: (value) {
+            if (quickDocketController.fromCityController.text.isEmpty) {
+              return 'Please Select from city ';
+            }
+            return null;
+          },
+        ),
+      ),
+    );
   }
 
   destinationLocationDropdown(context) {

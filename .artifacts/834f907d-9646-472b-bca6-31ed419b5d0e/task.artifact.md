@@ -1,0 +1,3 @@
+- [x] Redesign `StockUpdateView` in `stock_update_screen.dart`
+- [x] Verify the layout and colors
+- [x] Ensure `Checkbox` functionality is correct

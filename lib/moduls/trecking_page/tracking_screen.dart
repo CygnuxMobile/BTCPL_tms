@@ -10,6 +10,7 @@ import '../../utils/tms_color.dart';
 import '../../widgets/app_size.dart';
 import '../../widgets/tms_normaltext.dart';
 import '../../widgets/tms_richtext.dart';
+import '../../widgets/tost.dart';
 
 class TrackingScreen extends StatefulWidget {
   const TrackingScreen({super.key});
@@ -95,8 +96,23 @@ class _TrackingScreenState extends State<TrackingScreen> {
               Icons.arrow_back_rounded,
               color: Colors.white,
             )),
+        actions: [
+          IconButton(
+            onPressed: () {
+              if (trackingController.docketNumber.isNotEmpty) {
+                trackingController.downloadPdf(context);
+              } else {
+                TmsToast.msg("No docket number found");
+              }
+            },
+            icon: const Icon(
+              Icons.picture_as_pdf,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
-      body: Column(
+      body: ListView(
         children: [
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -351,29 +367,21 @@ class _TrackingScreenState extends State<TrackingScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20, left: 20),
-                    child: AnotherStepper(
-                      stepperList: stepperData,
-                      stepperDirection: Axis.vertical,
-                      iconWidth: 40,
-                      iconHeight: 40,
-                      activeBarColor: Colors.grey,
-                      inActiveBarColor: Colors.grey,
-                      inverted: false,
-                      verticalGap: 40,
-                      activeIndex: 0,
-                      barThickness: 4,
-                      widgetHeight: 120,
-                      widgetWidth: double.infinity,
-                    ),
-                  ),
-                ],
-              ),
+          Padding(
+            padding: const EdgeInsets.only(top: 20, left: 20),
+            child: AnotherStepper(
+              stepperList: stepperData,
+              stepperDirection: Axis.vertical,
+              iconWidth: 40,
+              iconHeight: 40,
+              activeBarColor: Colors.grey,
+              inActiveBarColor: Colors.grey,
+              inverted: false,
+              verticalGap: 40,
+              activeIndex: 0,
+              barThickness: 4,
+              widgetHeight: 120,
+              widgetWidth: double.infinity,
             ),
           ),
         ],

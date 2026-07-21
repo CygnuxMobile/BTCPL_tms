@@ -40,4 +40,6 @@ class ApiService {
   static String getCrossingAgent = '${baseUrl}V1/Operation/GetCrossingAgent';
   static String avalabledocketinPRSDRS = '${baseUrl}V1/Operation/AvalabledocketinPRSDRS';
   static String prepareDRS = '${baseUrl}V1/Operation/PrepareDRS';
+  static String getCompany = '${baseUrl}V1/Operation/GetCompany';
+  static String downloadDocketPdf = '${baseUrl}V1/Operation/DownloadDocketPdf';
 }

@@ -10,7 +10,9 @@ submitAlertDialog({
   required List<List<dynamic>> icon,
   required void Function() onTap,
   void Function()? printerTap,
+  void Function()? pdfTap,
   bool isPrintShow = false,
+  bool isPdfShow = false,
   required String onTapText,
 }) {
   showDialog<void>(
@@ -64,6 +66,12 @@ submitAlertDialog({
                     TmsButton(
                       text: "Print",
                       onPressed: printerTap ?? () {},
+                    ),
+                  },
+                  if (isPdfShow) ...{
+                    TmsButton(
+                      text: "PDF",
+                      onPressed: pdfTap ?? () {},
                     ),
                   },
                 ],

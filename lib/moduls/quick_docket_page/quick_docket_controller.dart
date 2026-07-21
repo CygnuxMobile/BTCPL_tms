@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:loader_overlay/loader_overlay.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../app_routes.dart';
 import '../../model/dash_board_model/location_master.dart';
 import '../../model/quick_docket_model/billing_response.dart';
@@ -39,6 +40,7 @@ class QuickDocketController extends GetxController {
   TextEditingController consignorController = TextEditingController();
   TextEditingController consigneeController = TextEditingController();
   TextEditingController toCityController = TextEditingController();
+  TextEditingController fromCityController = TextEditingController();
   TextEditingController approxWeightController = TextEditingController();
   TextEditingController invoiceNoController = TextEditingController();
   TextEditingController docketNoController = TextEditingController();
@@ -59,7 +61,9 @@ class QuickDocketController extends GetxController {
   String docketNm = "";
   String transitSelectId = "";
   String selectCity = "";
+  String selectFromCity = "";
   int selectCityCode = 0;
+  int selectFromCityCode = 0;
   RxBool isFreeText = true.obs;
 
   ctrlClear() {
@@ -68,6 +72,8 @@ class QuickDocketController extends GetxController {
     invoiceNoController.clear();
     docketNoController.clear();
     eWayBillNoController.clear();
+    fromCityController.clear();
+    toCityController.clear();
   }
 
   void checkFiledValue({
@@ -75,7 +81,9 @@ class QuickDocketController extends GetxController {
     required GlobalKey<FormState> noOfPkgsFromKey,
     required GlobalKey<FormState> approxWeightFromKey,
     required GlobalKey<FormState> originLocationFromKey,
+    required GlobalKey<FormState> destinationLocationFromKey,
     required GlobalKey<FormState> cityFromKey,
+    required GlobalKey<FormState> fromCityFromKey,
     required GlobalKey<FormState> billingTypeFromKey,
     required GlobalKey<FormState> consignorFromKey,
     required GlobalKey<FormState> consigneeFromKey,
@@ -86,7 +94,9 @@ class QuickDocketController extends GetxController {
       if (noOfPkgsFromKey.currentState!.validate() &&
           approxWeightFromKey.currentState!.validate() &&
           originLocationFromKey.currentState!.validate() &&
+          destinationLocationFromKey.currentState!.validate() &&
           cityFromKey.currentState!.validate() &&
+          fromCityFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           consignorFromKey.currentState!.validate() &&
@@ -101,7 +111,9 @@ class QuickDocketController extends GetxController {
     } else {
       if (noOfPkgsFromKey.currentState!.validate() &&
           approxWeightFromKey.currentState!.validate() &&
+          destinationLocationFromKey.currentState!.validate() &&
           cityFromKey.currentState!.validate() &&
+          fromCityFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           consignorFromKey.currentState!.validate() &&
@@ -346,7 +358,8 @@ class QuickDocketController extends GetxController {
       partYCode: consignorId,
       partyName: consignorName,
       orgncd: "${Pref().getBaseLocation()}",
-      destcd: Pref().getNextLocation(),
+      // destcd: Pref().getNextLocation(),
+       destcd: Pref().getNextLocation(),
       paybas: billingType.value,
       currFinYear: Pref().getFinYear(),
       baseCompanyCode: Pref().getCompanyCode(),
@@ -362,7 +375,7 @@ class QuickDocketController extends GetxController {
       csgecd: consigneeId,
       csgenm: consigneeName,
       csgeAdd: "",
-      fromCity: "",
+      fromCity: fromCityController.text.trim(),
       toPincode: "",
       pkgCode: "",
       docketInvoiceList: [
@@ -411,6 +424,7 @@ class QuickDocketController extends GetxController {
           submitAlertDialog(
             context: context,
             isPrintShow: true,
+            isPdfShow: true,
             title: '${docketNm} Docket number create successfully',
             onTap: () {
               Get.toNamed(AppRoutes.dashboardScreen);
@@ -419,6 +433,9 @@ class QuickDocketController extends GetxController {
             printerTap: () {
               Get.back();
               Get.toNamed(AppRoutes.docketDetails, arguments: docketNm);
+            },
+            pdfTap: () {
+              downloadPdf(docNm: docketNm);
             },
             onTapText: 'Done',
             icon: HugeIcons.strokeRoundedCheckmarkCircle01,
@@ -433,6 +450,33 @@ class QuickDocketController extends GetxController {
       }
     } catch (error) {
       TmsToast.msg('Quick Docket Submit error ${error.toString()}');
+    }
+  }
+
+  Future<void> downloadPdf({required String docNm}) async {
+    final String docNo = docNm;
+    final String companyCode = Pref().getCompanyCode();
+    final String url = "${ApiService.downloadDocketPdf}?docketNo=$docNo&companyCode=$companyCode";
+
+    WebService.logger.i("Download PDF Started: $url");
+
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      WebService.logger.i("Download PDF URL Launched Successfully");
+
+      Get.defaultDialog(
+        title: "Download Link",
+        middleText: "PDF is opening in your browser.\n\nPath: $url",
+        backgroundColor: const Color(0xff232F34),
+        titleStyle: TextStyle(color: Colors.white),
+        middleTextStyle: TextStyle(color: Colors.white, fontSize: 12),
+        textConfirm: "OK",
+        confirmTextColor: Colors.white,
+        onConfirm: () => Get.back(),
+      );
+    } catch (e) {
+      WebService.logger.e("Could not launch PDF URL: $url", error: e);
+      TmsToast.msg("Could not launch PDF URL");
     }
   }
 }

@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:loader_overlay/loader_overlay.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../app_routes.dart';
 import '../../model/trecking_model/tracking_request.dart';
 import '../../model/trecking_model/tracking_response.dart';
+import '../../utils/pref.dart';
 import '../../utils/tmsapi_method.dart';
 import '../../utils/tmsapp_api.dart';
 import '../../widgets/tost.dart';
@@ -71,5 +73,32 @@ class TrackingController extends GetxController {
     destcd = treckingResponse.trackingData.destcd;
     Image =
         "https://bhorgroup.cygnux.in/Images/FMScanDocument/${treckingResponse.trackingData.podName}";
+  }
+
+  Future<void> downloadPdf(BuildContext context) async {
+    final String docNo = docketNumber;
+    final String companyCode = Pref().getCompanyCode();
+    final String url = "${ApiService.downloadDocketPdf}?docketNo=$docNo&companyCode=$companyCode";
+
+    WebService.logger.i("Download PDF Started: $url");
+
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      WebService.logger.i("Download PDF URL Launched Successfully");
+
+      Get.defaultDialog(
+        title: "Download Link",
+        middleText: "PDF is opening in your browser.\n\nPath: $url",
+        backgroundColor: const Color(0xff232F34),
+        titleStyle: TextStyle(color: Colors.white),
+        middleTextStyle: TextStyle(color: Colors.white, fontSize: 12),
+        textConfirm: "OK",
+        confirmTextColor: Colors.white,
+        onConfirm: () => Get.back(),
+      );
+    } catch (e) {
+      WebService.logger.e("Could not launch PDF URL: $url", error: e);
+      TmsToast.msg("Could not launch PDF URL");
+    }
   }
 }

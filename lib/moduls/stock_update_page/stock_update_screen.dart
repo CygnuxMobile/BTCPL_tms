@@ -109,77 +109,6 @@ class _StockUpdateState extends State<StockUpdate> {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 40,
-                          child: TextFormField(
-                            controller: stockUpdateController.bsScanController,
-                            focusNode: stockUpdateController.scanFocusNode,
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            onChanged: (value) {
-                              stockUpdateController.StockUpdatecheckScan(context, value, false);
-                            },
-                            decoration: InputDecoration(
-                              labelText: 'Scan Box Number',
-                              labelStyle: TextStyle(
-                                color: Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Color(0xff232F34),
-                                ),
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: 8,
-                                horizontal: 10,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: Icon(Icons.clear),
-                                color: Colors.black,
-                                onPressed: () {
-                                  stockUpdateController.bsScanController.clear();
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      ElevatedButton(
-                        onPressed: () {
-                          if (stockUpdateController.scanFocusNode.hasFocus) {
-                            stockUpdateController.scanFocusNode.unfocus();
-                          } else {
-                            stockUpdateController.scanFocusNode.requestFocus();
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xff232F34),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.dock,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      )
-                    ],
-                  ),
-                ),
                 const SizedBox(
                   height: 15,
                 ),
@@ -299,75 +228,66 @@ class StockUpdateView extends StatefulWidget {
 class _StockUpdateViewState extends State<StockUpdateView> {
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: widget.onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
-          border: Border.all(color: Colors.grey.withOpacity(0.5), width: 1),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        width: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              child: Row(
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.withOpacity(0.5), width: 1),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      width: double.infinity,
+      child: Row(
+        children: [
+          Expanded(
+            child: Obx(
+              () => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Obx(() {
-                    return TmsRichText(
+                  RichText(
+                    text: TextSpan(
+                      text: widget.text,
+                      style: const TextStyle(color: Colors.grey, fontSize: 16),
+                      children: [
+                        TextSpan(
+                          text: widget.docketBcSerialList.dockno,
+                          style: TextStyle(
+                            color: widget.docketBcSerialList.isScan.value ? Colors.green : Colors.grey,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  RichText(
+                    text: TextSpan(
                       text: widget.text1,
-                      richText: widget.docketBcSerialList.bcSerialNo,
-                      color: widget.docketBcSerialList.isScan.value
-                          ? Color(0xff4CAF50)
-                          : Colors.black.withOpacity(0.7),
-                      color1: AppColor.black45,
-                      fontSize: 17,
-                      fontSize1: 14,
-                    );
-                  }),
+                      style: const TextStyle(color: Colors.grey, fontSize: 16),
+                      children: [
+                        TextSpan(
+                          text: widget.docketBcSerialList.bcSerialNo,
+                          style: TextStyle(
+                            color: widget.docketBcSerialList.isScan.value ? Colors.black : Colors.grey,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(
-              height: 6,
-            ),
-            Row(
-              children: [
-                TmsImageTextView(
-                  color: Colors.black.withOpacity(0.7),
-                  text: widget.docketBcSerialList.dockno,
-                  icon: HugeIcons.strokeRoundedFile01,
-                  height: 25,
-                ),
-                const Spacer(),
-                Obx(
-                  () => HugeIcon(
-                    icon: HugeIcons.strokeRoundedCheckmarkCircle01,
-                    color: widget.docketBcSerialList.isScan.value
-                        ? Colors.green
-                        : Colors.grey,
-                    size: 20,
-                  ),
-                ),
-              ],
-            ),
-            Obx(
-              () => ColorCirclesWidget(
-                red: RxBool(widget.docketBcSerialList.isDamage.value),
-                yellow: RxBool(widget.docketBcSerialList.isAccess.value),
-                green: RxBool(widget.docketBcSerialList.isShortage.value),
-                blue: RxBool(widget.docketBcSerialList.isPillFill.value),
-                redText: 'Damage'.obs,
-                yellowText: 'Access'.obs,
-                greenText: ' Shortage'.obs,
-                blueText: 'PillFill'.obs,
-              ),
-            ),
-          ],
-        ),
+          ),
+          Obx(() => Checkbox(
+                value: widget.docketBcSerialList.isScan.value,
+                onChanged: (value) {
+                  widget.docketBcSerialList.isScan.value = value!;
+                },
+                activeColor: const Color(0xff232F34),
+              )),
+        ],
       ),
     );
   }
