@@ -12,6 +12,7 @@ class ApiService {
   static String getLocationMasterData = '${baseUrl}V1/Master/GetLocationMasterData';
   static String getBarCodePrintByGCN = '${baseUrl}V1/Operation/GetBarCodePrintByGCN';
   static String checkValidSerialNo = '${baseUrl}V1/Operation/CheckValidSerialNo';
+  static String checkValidSerialNoForMF = '${baseUrl}V1/Operation/CheckValidSerialNoForMF';
   static String prepareManifest = '${baseUrl}V1/Operation/PrepareManifest';
   static String thcArrivalSubmit = '${baseUrl}V1/Operation/THCArrivalSubmit';
   static String thcArrivalsList = '${baseUrl}V1/Operation/THCArrivalsList';
@@ -42,4 +43,15 @@ class ApiService {
   static String prepareDRS = '${baseUrl}V1/Operation/PrepareDRS';
   static String getCompany = '${baseUrl}V1/Operation/GetCompany';
   static String downloadDocketPdf = '${baseUrl}V1/Operation/DownloadDocketPdf';
+  static String getEwaybillDetailsFromAPI = '${baseUrl}V1/Operation/GetEwaybillDetailsFromAPI';
+  static String getCityByLocation = '${baseUrl}V1/Operation/GetCityByLocation';
+  static String updatePartB = '${baseUrl}V1/Operation/UpdatePartB';
+  static String generateConsolidatedEWayBills = '${baseUrl}V1/Operation/GenerateConsolidatedEWayBills';
+  static String prepareTHC = '${baseUrl}V1/Operation/PrepareTHC';
+  static String prepareTHCFull = '${baseUrl}V1/Operation/PrepareTHCFull';
+  static String availableManifestInTHC = '${baseUrl}V1/Operation/AvailableManifestInTHC';
+  static String getRoutesFromRouteType = '${baseUrl}V1/Operation/GetRoutesFromRouteType';
+  static String getMFListFromRouteInTHC = '${baseUrl}V1/Operation/GetMFListFromRouteInTHC';
+  static String getTripsheetNo = '${baseUrl}V1/Operation/GetTripsheetNo';
+  static String getTripSheetDriverDetails = '${baseUrl}V1/Operation/GetTripSheetDriverDetails';
 }

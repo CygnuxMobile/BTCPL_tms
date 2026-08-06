@@ -1,0 +1,4 @@
+- [/] Update `thc_generate_controller.dart` with new date formatting logic.
+- [ ] Refactor `PrepareTHCFullRequest` and `TcListItem` to ensure exact field name matching in `toJson`.
+- [ ] Verify JSON output matches the requested format.
+- [ ] Generate the Old vs New field comparison table.

@@ -129,6 +129,7 @@ class DocketInvoice {
   final int totCft;
   final String eWayBillExpiredDate;
   final String eWayBillInvoiceDate;
+  final double eWayInvoicevalue;
   final String image;
 
   DocketInvoice({
@@ -146,6 +147,7 @@ class DocketInvoice {
     required this.totCft,
     required this.eWayBillExpiredDate,
     required this.eWayBillInvoiceDate,
+    required this.eWayInvoicevalue,
     required this.image,
   });
 
@@ -164,6 +166,7 @@ class DocketInvoice {
         totCft: json["toT_CFT"],
         eWayBillExpiredDate: json["eWayBillExpiredDate"],
         eWayBillInvoiceDate: json["eWayBillInvoiceDate"],
+        eWayInvoicevalue: (json["eWayInvoicevalue"] ?? 0).toDouble(),
         image: json["image"],
       );
 
@@ -182,6 +185,7 @@ class DocketInvoice {
         "toT_CFT": totCft,
         "eWayBillExpiredDate": eWayBillExpiredDate,
         "eWayBillInvoiceDate": eWayBillInvoiceDate,
+        "eWayInvoicevalue": eWayInvoicevalue,
         "image": image,
       };
 }

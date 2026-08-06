@@ -22,7 +22,11 @@ class DriverDetailsResponse {
   factory DriverDetailsResponse.fromJson(Map<String, dynamic> json) => DriverDetailsResponse(
     statusCode: json["statusCode"] ?? 0,
     status: json["status"] ?? 0,
-    data: DriverDetailsData.fromJson(json["data"] ?? {}),
+    data: json["data"] is List 
+        ? (json["data"] as List).isNotEmpty 
+            ? DriverDetailsData.fromJson(json["data"][0]) 
+            : DriverDetailsData.fromJson({})
+        : DriverDetailsData.fromJson(json["data"] ?? {}),
     errors: json["errors"],
     metaData: json["metaData"],
     message: json["message"] ?? "",

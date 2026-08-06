@@ -21,7 +21,7 @@ import '../quick_docket_page/quick_docket_controller.dart';
 import '../trecking_page/tracking_controller.dart';
 import 'dash_board_controller.dart';
 
-enum DashBordMenuEnum { manifest, stockUpdate, stockUpdateList, drsList, drsUpdate, drsGenerate, none }
+enum DashBordMenuEnum { manifest, thc, stockUpdate, stockUpdateList, drsList, drsUpdate, drsGenerate, none }
 
 DashBordMenuEnum dashBordMenuEnum = DashBordMenuEnum.none;
 
@@ -76,11 +76,7 @@ class _DashBordScreenState extends State<DashBordScreen> {
                 Obx(
                   () => Dropdown(
                     height: 25.0.obs,
-                    icon: const HugeIcon(
-                      icon: HugeIcons.strokeRoundedLibrary,
-                      color: Color(0xff232F34),
-                      size: 25,
-                    ),
+                    icon: const HugeIcon(icon: HugeIcons.strokeRoundedLibrary, color: Color(0xff232F34), size: 25),
                     enabled: true.obs,
                     isSize: false,
                     boxDecoration: BoxDecoration(
@@ -107,11 +103,7 @@ class _DashBordScreenState extends State<DashBordScreen> {
                   Obx(
                     () => Dropdown(
                       height: 25.0.obs,
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedLocation01,
-                        color: Color(0xff232F34),
-                        size: 25,
-                      ),
+                      icon: const HugeIcon(icon: HugeIcons.strokeRoundedLocation01, color: Color(0xff232F34), size: 25),
                       enabled: true.obs,
                       isSize: false,
                       boxDecoration: BoxDecoration(
@@ -129,11 +121,7 @@ class _DashBordScreenState extends State<DashBordScreen> {
                 else
                   Dropdown(
                     height: 25.0.obs,
-                    icon: const HugeIcon(
-                      icon: HugeIcons.strokeRoundedLocation01,
-                      color: Color(0xff232F34),
-                      size: 25,
-                    ),
+                    icon: const HugeIcon(icon: HugeIcons.strokeRoundedLocation01, color: Color(0xff232F34), size: 25),
                     enabled: Pref().getMultiLocation().isEmpty ? false.obs : true.obs,
                     isSize: false,
                     boxDecoration: BoxDecoration(
@@ -153,155 +141,130 @@ class _DashBordScreenState extends State<DashBordScreen> {
                   ),
                 const SizedBox(height: 20),
                 Flexible(
-                  child: Obx(() => GridView.count(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 20,
-                    mainAxisSpacing: 20,
-                    children: [
-                      for (var module in ctrl.filteredDashBoardList)
-                        if (module == 'quickDocket')
-                          DashBoardContainer(
-                            text: 'Quick Docket',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedPackage,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              quickDocketController.billingTypeApi(context: context);
-                            },
-                          )
-                        else if (module == 'manifest')
-                          DashBoardContainer(
-                            text: 'Manifest',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedListView,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              dashBordMenuEnum = DashBordMenuEnum.manifest;
+                  child: Obx(
+                    () => GridView.count(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 20,
+                      mainAxisSpacing: 20,
+                      children: [
+                        for (var module in ctrl.filteredDashBoardList)
+                          if (module == 'quickDocket')
+                            DashBoardContainer(
+                              text: 'Quick Docket',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedPackage, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                quickDocketController.billingTypeApi(context: context);
+                              },
+                            )
+                          else if (module == 'manifest')
+                            DashBoardContainer(
+                              text: 'Manifest',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedListView, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                dashBordMenuEnum = DashBordMenuEnum.manifest;
 
-                              Get.toNamed(AppRoutes.manifestScreen);
-                            },
-                          )
-                        else if (module == 'arrival')
-                          DashBoardContainer(
-                            text: 'Arrival',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedLocationCheck01,
-                              color: Color(0xff232F34),
-                              size: 40,
+                                Get.toNamed(AppRoutes.manifestScreen);
+                              },
+                            )
+                          else if (module == 'arrival')
+                            DashBoardContainer(
+                              text: 'Arrival',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedLocationCheck01, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                customBottomSheetArrival(context);
+                              },
+                            )
+                          else if (module == 'stockUpdate')
+                            DashBoardContainer(
+                              text: 'Stock Update',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedPackageProcess, color: Color(0xff232F34), size: 40),
+                              ontap: () async {
+                                dashBordMenuEnum = DashBordMenuEnum.stockUpdate;
+                                String? baseLocation = Pref().getBaseLocation();
+                                if (baseLocation.isEmpty) {
+                                  TmsToast.msg('Please add Location');
+                                } else {
+                                  stockUpdateBottomSheetArrival(context);
+                                }
+                              },
+                            )
+                          else if (module == 'drs')
+                            DashBoardContainer(
+                              text: 'DRS',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedDeliveryTruck01, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                String? baseLocation = Pref().getBaseLocation();
+                                if (baseLocation.isEmpty) {
+                                  dashBordMenuEnum = DashBordMenuEnum.drsList;
+                                  TmsToast.msg('Please add Location');
+                                } else {
+                                  dashBordMenuEnum = DashBordMenuEnum.drsList;
+                                  DrsBottomSheetArrival(context);
+                                }
+                              },
+                            )
+                          else if (module == 'pod')
+                            DashBoardContainer(
+                              text: 'POD',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedSignature, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                Get.toNamed(AppRoutes.podScreen);
+                              },
+                            )
+                          else if (module == 'tracking')
+                            DashBoardContainer(
+                              text: 'Tracking',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedSearch01, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                trackingCustomBottomSheet(context);
+                              },
+                            )
+                          else if (module == 'unloadingSheet')
+                            DashBoardContainer(
+                              text: 'Unloading \nSheet',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedTask01, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                unlodingcustomBottomSheet(context);
+                              },
+                            )
+                          else if (module == 'attendance')
+                            DashBoardContainer(
+                              text: 'Attendance',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedUserCheck01, color: Color(0xff232F34), size: 40),
+                              ontap: () async {
+                                bool serviceEnabled = await location.serviceEnabled();
+                                if (!serviceEnabled) {
+                                  showGpsDialog(context);
+                                } else {
+                                  attendanceController.getAttendance(context);
+                                }
+                              },
+                            )
+                          else if (module == 'drsGenerate')
+                            DashBoardContainer(
+                              text: 'DRS Generate',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedArrange, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                dashBordMenuEnum = DashBordMenuEnum.drsGenerate;
+                                Get.toNamed(AppRoutes.drsGenerateScreen);
+                              },
                             ),
-                            ontap: () {
-                              customBottomSheetArrival(context);
-                            },
-                          )
-                        else if (module == 'stockUpdate')
-                          DashBoardContainer(
-                            text: 'Stock Update',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedPackageProcess,
-                              color: Color(0xff232F34),
-                              size: 40,
+                          // else if (module == 'thc')
+                            DashBoardContainer(
+                              text: 'THC',
+                              icon: const HugeIcon(
+                                icon: HugeIcons.strokeRoundedDeliveryTruck02,
+                                color: Color(0xff232F34),
+                                size: 40,
+                              ),
+                              ontap: () {
+                                dashBordMenuEnum = DashBordMenuEnum.thc;
+                                Get.toNamed(AppRoutes.thcGenerateScreen);
+                              },
                             ),
-                            ontap: () async {
-                              dashBordMenuEnum = DashBordMenuEnum.stockUpdate;
-                              String? baseLocation = Pref().getBaseLocation();
-                              if (baseLocation.isEmpty) {
-                                TmsToast.msg('Please add Location');
-                              } else {
-                                stockUpdateBottomSheetArrival(context);
-                              }
-                            },
-                          )
-                        else if (module == 'drs')
-                          DashBoardContainer(
-                            text: 'DRS',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedDeliveryTruck01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              String? baseLocation = Pref().getBaseLocation();
-                              if (baseLocation.isEmpty) {
-                                dashBordMenuEnum = DashBordMenuEnum.drsList;
-                                TmsToast.msg('Please add Location');
-                              } else {
-                                dashBordMenuEnum = DashBordMenuEnum.drsList;
-                                DrsBottomSheetArrival(context);
-                              }
-                            },
-                          )
-                        else if (module == 'pod')
-                          DashBoardContainer(
-                            text: 'POD',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedSignature,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              Get.toNamed(AppRoutes.podScreen);
-                            },
-                          )
-                        else if (module == 'tracking')
-                          DashBoardContainer(
-                            text: 'Tracking',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedSearch01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              trackingCustomBottomSheet(context);
-                            },
-                          )
-                        else if (module == 'unloadingSheet')
-                          DashBoardContainer(
-                            text: 'Unloading \nSheet',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedTask01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              unlodingcustomBottomSheet(context);
-                            },
-                          )
-                        else if (module == 'attendance')
-                          DashBoardContainer(
-                            text: 'Attendance',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedUserCheck01,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () async {
-                              bool serviceEnabled = await location.serviceEnabled();
-                              if (!serviceEnabled) {
-                                showGpsDialog(context);
-                              } else {
-                                attendanceController.getAttendance(context);
-                              }
-                            },
-                          )
-                        else if (module == 'drsGenerate')
-                          DashBoardContainer(
-                            text: 'DRS Generate',
-                            icon: const HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrange,
-                              color: Color(0xff232F34),
-                              size: 40,
-                            ),
-                            ontap: () {
-                              dashBordMenuEnum = DashBordMenuEnum.drsGenerate;
-                              Get.toNamed(AppRoutes.drsGenerateScreen);
-                            },
-                          )
-                    ],
-                  )),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),

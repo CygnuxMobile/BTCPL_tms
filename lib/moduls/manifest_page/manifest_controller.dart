@@ -1,4 +1,4 @@
-// import 'package:audioplayers/audioplayers.dart';
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide Response;
@@ -36,45 +36,88 @@ class ManifestController extends GetxController {
 
   RxString toLocation = '${Pref().getNextLocation()}'.obs;
 
-  // var abc = ctrl3.result!.code ?? 0;
-
+  String tampScan = '';
+  
   final Dio _dio = Dio();
+  
+  Timer? _scanTimer;
+
+  void onScanChanged(BuildContext context, String value) {
+    if (_scanTimer?.isActive ?? false) _scanTimer?.cancel();
+    
+    // Clear global lock if the input is different from what we last tried
+    if (value.trim() != tampScan) {
+      tampScan = '';
+    }
+    
+    if (value.trim().isNotEmpty) {
+      _scanTimer = Timer(const Duration(milliseconds: 600), () {
+        checkScanResult(context, value.trim());
+      });
+    }
+  }
+
+  @override
+  void onClose() {
+    _scanTimer?.cancel();
+    super.onClose();
+  }
 
   checkValidSerialNoPost(String code) async {
-    AppLoader().show();
-    var response = await WebService.tmsPostRequest(
-      url: ApiService.checkValidSerialNo,
-      body: checkValidSerialNoSendToJson(
+    try {
+      AppLoader().show();
+      String baseLoc = Pref().getBaseLocation();
+      String nextLoc = Pref().getNextLocation();
+      print("Base Location from Pref: $baseLoc");
+      print("Next Location from Pref: $nextLoc");
+      
+      var requestBody = checkValidSerialNoSendToJson(
         CheckValidSerialNoSend(
-          brcd: Pref().getBaseLocation(),
-          nextLocation: Pref().getNextLocation(),
+          brcd: baseLoc,
+          nextLocation: nextLoc,
           bcserialNo: code.trim(),
         ),
-      ),
-    );
-    AppLoader().hide();
-    tampScan = '';
-    try {
+      );
+      
+      print("CheckValidSerialNoForMF Request: $requestBody");
+      var response = await WebService.tmsPostRequest(
+        url: ApiService.checkValidSerialNoForMF,
+        body: requestBody,
+      );
+      print("CheckValidSerialNoForMF Response Status: ${response.statusCode}");
+      print("CheckValidSerialNoForMF Response Data: ${response.data}");
+      tampScan = '';
       return checkValidSerialNoresponseFromJson(response.data);
     } catch (err) {
       manifestScanController.clear();
-      print(err);
+      print("CheckValidSerialNoForMF Error: $err");
       return null;
+    } finally {
+      AppLoader().hide();
     }
   }
 
   Future<void> checkValidSerialData(context, String code) async {
+    print("checkValidSerialData called with code: $code");
     try {
       if (tampScan.isEmpty) {
         tampScan = code.trim();
-        checkValidSerialNoResponse = (await checkValidSerialNoPost(code))!;
+        var response = await checkValidSerialNoPost(code);
+        if (response != null) {
+          checkValidSerialNoResponse = response;
+        } else {
+          tampScan = '';
+          manifestScanController.clear();
+          TmsToast.msg("Network Error or Invalid Response");
+          return;
+        }
       }
-      // await Pref.saveManifestDetails(val: JsonEncoder().convert(checkValidSerialNoresponse.toJson()));
-      if (checkValidSerialNoResponse.data.dockno!.isNotEmpty) {
+
+      if (checkValidSerialNoResponse.data.dockno != null &&
+          checkValidSerialNoResponse.data.dockno!.isNotEmpty) {
         checkValidSerialNoDataList.add(checkValidSerialNoResponse.data);
         dataStatus(DataStatus.completed);
-        print('=-=-=-=-=-=-=-=-=-=-=-==-=$checkValidSerialNoDataList');
-        print('=-=-=-=-=-=-=${checkValidSerialNoDataList[0].bcSerialNo}');
+        manifestScanController.clear();
         ScanMode(context, code);
       } else {
         manifestScanController.clear();
@@ -91,13 +134,17 @@ class ManifestController extends GetxController {
             onTapText: 'Ok');
       }
     } catch (err) {
+      tampScan = '';
+      manifestScanController.clear();
       dataStatus(DataStatus.error);
+      TmsToast.msg("Something went wrong: $err");
     }
   }
 
   bool isScan = false;
 
   ScanMode(BuildContext context, String code) {
+    print("ScanMode called for code: $code");
     Get.snackbar(
       "Scanned",
       "${code} no. scan successfully",
@@ -184,33 +231,32 @@ class ManifestController extends GetxController {
   }
 
   Future<PrepareManifest?> prepareManifestSubmit() async {
-    AppLoader().show();
-    final response = await _dio.post(
-      ApiService.prepareManifest,
-      data: prepareManifestToJson(
-        PrepareManifest(
-            baseLocationCode: Pref().getBaseLocation(),
-            baseCompanyCode: Pref().getCompanyCode(),
-            vehno: '',
-            baseUserName: Pref().getUserName(),
-            lsDate:
-                '${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now()).toString().replaceFirst(' ', 'T')}Z',
-            baseFinYear: Pref().getFinYear().substring(0, 4),
-            vehicleType: 'O',
-            mFTransportMode: 'S',
-            nextloc: Pref().getNextLocation(),
-            docketManifests: docketManifest,
-            serials: serial),
-      ),
-      options: Options(
-          method: 'POST',
-          headers: {"Content-Type": "application/json"},
-          responseType: ResponseType.plain),
-    );
-    print("-------${response.data}");
-    AppLoader().hide();
     try {
-      prepareManifestResponseFromJson(response.data);
+      AppLoader().show();
+      final response = await _dio.post(
+        ApiService.prepareManifest,
+        data: prepareManifestToJson(
+          PrepareManifest(
+              baseLocationCode: Pref().getBaseLocation(),
+              baseCompanyCode: Pref().getCompanyCode(),
+              vehno: '',
+              baseUserName: Pref().getUserName(),
+              lsDate:
+                  '${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now()).toString().replaceFirst(' ', 'T')}Z',
+              baseFinYear: Pref().getFinYear().substring(0, 4),
+              vehicleType: 'O',
+              mFTransportMode: 'S',
+              nextloc: Pref().getNextLocation(),
+              docketManifests: docketManifest,
+              serials: serial),
+        ),
+        options: Options(
+            method: 'POST',
+            headers: {"Content-Type": "application/json"},
+            responseType: ResponseType.plain),
+      );
+      print("-------${response.data}");
+
       if (response.statusCode == 200) {
         PrepareManifestResponse prepareManifestSubmit =
             prepareManifestResponseFromJson(response.data);
@@ -219,16 +265,28 @@ class ManifestController extends GetxController {
         TmsToast.msg(prepareManifestSubmit.message);
         Get.offAndToNamed(AppRoutes.dashboardScreen);
       } else {
-        TmsToast.msg('Something is worn');
+        TmsToast.msg('Something is wrong: ${response.statusCode}');
       }
     } catch (err) {
       print(err);
+      TmsToast.msg('Submission failed: $err');
       return null;
+    } finally {
+      AppLoader().hide();
     }
     return null;
   }
 
   void checkScanResult(BuildContext context, String code) {
+    print("checkScanResult called with code: $code");
+    if (Pref().getBaseLocation().isEmpty) {
+      TmsToast.msg("Please select Base Location first");
+      return;
+    }
+    if (Pref().getNextLocation().isEmpty) {
+      TmsToast.msg("Please select Next Location first");
+      return;
+    }
     int showOne = 0;
     int one = 0;
     bool isSerial = false, isScanPkg = false;

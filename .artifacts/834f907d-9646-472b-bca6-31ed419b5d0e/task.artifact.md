@@ -1,3 +1,3 @@
-- [x] Redesign `StockUpdateView` in `stock_update_screen.dart`
-- [x] Verify the layout and colors
-- [x] Ensure `Checkbox` functionality is correct
+- [ ] Add `eWayInvoiceValueController` and logic to `QuickDocketController`
+- [ ] Add UI field and key to `QuickDocketScreen`
+- [ ] Verify submission request data

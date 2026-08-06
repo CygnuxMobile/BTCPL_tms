@@ -1,0 +1,5 @@
+- [x] Add `'thc'` to environment list
+- [x] Add `'THC'` to dashboard controller menu mapping
+- [x] Implement `thcCustomBottomSheet` in `custom_drawer.dart`
+- [x] Add "THC" container to `dash_board_screen.dart` GridView
+- [x] Verify changes

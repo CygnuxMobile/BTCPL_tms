@@ -33,6 +33,8 @@ import 'moduls/trecking_page/tracking_bindings.dart';
 import 'moduls/trecking_page/tracking_screen.dart';
 import 'moduls/unloading_page/unloading_screen.dart';
 import 'moduls/unloading_page/unloading_screen_bindings.dart';
+import 'moduls/thc_page/thc_generate_screen.dart';
+import 'moduls/thc_page/thc_generate_binding.dart';
 
 List<GetPage> getPages = [
   GetPage(
@@ -124,5 +126,10 @@ List<GetPage> getPages = [
     name: AppRoutes.quickDocketScreen,
     page: () => const QuickDocketScreen(),
     binding: QuickDocketBinding(),
+  ),
+  GetPage(
+    name: AppRoutes.thcGenerateScreen,
+    page: () => const THCGenerateScreen(),
+    binding: THCGenerateBinding(),
   ),
 ];

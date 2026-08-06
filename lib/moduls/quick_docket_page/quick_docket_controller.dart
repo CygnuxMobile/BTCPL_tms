@@ -12,6 +12,8 @@ import '../../model/quick_docket_model/billing_response.dart';
 import '../../model/quick_docket_model/check_valid_docket_no_response.dart';
 import '../../model/quick_docket_model/city_api.dart';
 import '../../model/quick_docket_model/custList_response.dart';
+import '../../model/quick_docket_model/eway_bill_details_response.dart';
+import '../../model/quick_docket_model/get_city_by_location_response.dart';
 import '../../model/quick_docket_model/quick_docket_submit_models/quick_docket_request.dart';
 import '../../model/quick_docket_model/quick_docket_submit_models/quick_docket_response.dart';
 import '../../model/quick_docket_model/transit_mode_response.dart';
@@ -34,7 +36,10 @@ class QuickDocketController extends GetxController {
   RxList<CustList> customerList = <CustList>[].obs;
   RxList<CustList> consignorConsigneeList = <CustList>[].obs;
   RxList<CityList> cityList = <CityList>[].obs;
+  RxList<CityList> fromCityList = <CityList>[].obs;
+  RxList<CityList> toCityList = <CityList>[].obs;
   RxList<LocationList> location = <LocationList>[].obs;
+  RxList<DocketInvoice> addedInvoices = <DocketInvoice>[].obs;
 
   TextEditingController noOfPackageController = TextEditingController();
   TextEditingController consignorController = TextEditingController();
@@ -45,6 +50,7 @@ class QuickDocketController extends GetxController {
   TextEditingController invoiceNoController = TextEditingController();
   TextEditingController docketNoController = TextEditingController();
   TextEditingController eWayBillNoController = TextEditingController();
+  TextEditingController eWayInvoiceValueController = TextEditingController();
   AppLoader appLoader = AppLoader();
 
   FocusNode noOfPkgsFocusNode = FocusNode();
@@ -54,14 +60,25 @@ class QuickDocketController extends GetxController {
   String originLocation =
       Pref().getBranchCode() == 'HQTR' ? Pref().getBaseLocation() : Pref().getBranchCode();
   RxString billingType = ''.obs;
+  RxString billingTypeDesc = ''.obs;
+  RxString originLocationRx = ''.obs;
+  RxString destinationLocationRx = ''.obs;
+  RxString billingPartyNameRx = ''.obs;
+  RxString consignorNameRx = ''.obs;
+  RxString consigneeNameRx = ''.obs;
+  String billingPartyId = '';
+  String billingPartyName = '';
   String consignorId = '';
   String consignorName = '';
   String consigneeId = '';
   String consigneeName = '';
   String docketNm = "";
   String transitSelectId = "";
-  String selectCity = "";
-  String selectFromCity = "";
+  String eWayBillExpiredDate = "";
+  String eWayBillInvoiceDate = "";
+  double eWayInvoicevalue = 0;
+  RxString selectCity = "".obs;
+  RxString selectFromCity = "".obs;
   int selectCityCode = 0;
   int selectFromCityCode = 0;
   RxBool isFreeText = true.obs;
@@ -72,8 +89,27 @@ class QuickDocketController extends GetxController {
     invoiceNoController.clear();
     docketNoController.clear();
     eWayBillNoController.clear();
+    eWayInvoiceValueController.clear();
     fromCityController.clear();
     toCityController.clear();
+    billingTypeDesc.value = "";
+    originLocationRx.value = "";
+    destinationLocationRx.value = "";
+    billingPartyNameRx.value = "";
+    consignorNameRx.value = "";
+    consigneeNameRx.value = "";
+    billingPartyId = "";
+    billingPartyName = "";
+    consignorId = "";
+    consignorName = "";
+    consigneeId = "";
+    consigneeName = "";
+    selectCity.value = "";
+    selectFromCity.value = "";
+    eWayBillExpiredDate = "";
+    eWayBillInvoiceDate = "";
+    eWayInvoicevalue = 0;
+    addedInvoices.clear();
   }
 
   void checkFiledValue({
@@ -88,8 +124,20 @@ class QuickDocketController extends GetxController {
     required GlobalKey<FormState> consignorFromKey,
     required GlobalKey<FormState> consigneeFromKey,
     required GlobalKey<FormState> invoiceNoFromKey,
+    required GlobalKey<FormState> eWayBillFromKey,
+    required GlobalKey<FormState> eWayInvoiceValueFromKey,
     required GlobalKey<FormState> transitModeFromKey,
   }) {
+    if (addedInvoices.isEmpty) {
+      if (eWayBillNoController.text.isNotEmpty || invoiceNoController.text.isNotEmpty) {
+        TmsToast.msg("Please add the invoice first using '+' button");
+        return;
+      } else {
+        TmsToast.msg("Please add at least one invoice");
+        return;
+      }
+    }
+
     if (Pref().getBranchCode() == 'HQTR') {
       if (noOfPkgsFromKey.currentState!.validate() &&
           approxWeightFromKey.currentState!.validate() &&
@@ -100,8 +148,7 @@ class QuickDocketController extends GetxController {
           billingTypeFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           consignorFromKey.currentState!.validate() &&
-          consigneeFromKey.currentState!.validate() &&
-          invoiceNoFromKey.currentState!.validate()) {
+          consigneeFromKey.currentState!.validate()) {
         if (docketNoController.text.isEmpty) {
           quickDocketSubmitApi(context: context);
         } else {
@@ -117,8 +164,7 @@ class QuickDocketController extends GetxController {
           billingTypeFromKey.currentState!.validate() &&
           billingTypeFromKey.currentState!.validate() &&
           consignorFromKey.currentState!.validate() &&
-          consigneeFromKey.currentState!.validate() &&
-          invoiceNoFromKey.currentState!.validate()) {
+          consigneeFromKey.currentState!.validate()) {
         if (docketNoController.text.isEmpty) {
           quickDocketSubmitApi(context: context);
         } else {
@@ -316,18 +362,41 @@ class QuickDocketController extends GetxController {
     for (var data in pyaBasList) {
       if (data.codeDesc == value) {
         billingType.value = data.codeId;
+        billingTypeDesc.value = value;
       }
+    }
+  }
+
+  /// Billing Party Name
+  billingPartySelectName(String value) {
+    try {
+      billingPartyNameRx.value = value;
+      billingPartyName = value;
+      billingPartyId = customerList
+          .firstWhere((innerValue) => innerValue.custnm == value)
+          .custcd;
+      consignorController.text = value;
+    } catch (e) {
+      log.e(e, error: "billingPartySelectName Error");
     }
   }
 
   /// Consignor Name
   consignorSelectName(String value) {
     try {
-      consignorName = value;
-      consignorId = consignorConsigneeList
-          .firstWhere((innerValue) => innerValue.custnm == value)
-          .custcd;
-      consignorController.text = value;
+      consignorNameRx.value = value;
+      if (value.contains(" - ")) {
+        consignorId = value.split(" - ").first.trim();
+        consignorName = value.split(" - ").last.trim();
+      } else {
+        consignorName = value;
+        try {
+          consignorId = customerList
+              .firstWhere((innerValue) => innerValue.custnm == value)
+              .custcd;
+        } catch (_) {}
+      }
+      consignorController.text = consignorName;
     } catch (e) {
       log.e(e, error: "consignorSelectName Error");
     }
@@ -336,6 +405,7 @@ class QuickDocketController extends GetxController {
   /// Consignee Name
   consigneeSelectName(String value) {
     try {
+      consigneeNameRx.value = value;
       consigneeName = value;
       consigneeId = consignorConsigneeList
           .firstWhere((innerValue) => innerValue.custnm == value)
@@ -355,11 +425,10 @@ class QuickDocketController extends GetxController {
   quickDocketApiRequest() {
     QuickDocketSubmitRequest quickDocketSubmitRequest = QuickDocketSubmitRequest(
       dockdt: DateAndTimeFormat().dayMonthYear,
-      partYCode: consignorId,
-      partyName: consignorName,
+      partYCode: billingPartyId,
+      partyName: billingPartyName,
       orgncd: "${Pref().getBaseLocation()}",
-      // destcd: Pref().getNextLocation(),
-       destcd: Pref().getNextLocation(),
+      destcd: Pref().getNextLocation(),
       paybas: billingType.value,
       currFinYear: Pref().getFinYear(),
       baseCompanyCode: Pref().getCompanyCode(),
@@ -368,6 +437,7 @@ class QuickDocketController extends GetxController {
       transPortModel: "2",
       pincode: "",
       toCity: toCityController.text.trim(),
+      fromCity: fromCityController.text.trim(),
       volYn: "N",
       csgncd: consignorId,
       csgnm: consignorName,
@@ -375,30 +445,80 @@ class QuickDocketController extends GetxController {
       csgecd: consigneeId,
       csgenm: consigneeName,
       csgeAdd: "",
-      fromCity: fromCityController.text.trim(),
       toPincode: "",
       pkgCode: "",
-      docketInvoiceList: [
-        DocketInvoice(
-          invno: invoiceNoController.text,
-          prodcd: "",
-          pkgsty: "",
-          pkgs: int.tryParse(noOfPackageController.text) ?? 0,
-          decval: 0,
-          actuwt: int.tryParse(approxWeightController.text) ?? 0,
-          chrgwt: int.tryParse(approxWeightController.text) ?? 0,
-          ewbno: eWayBillNoController.text,
-          volL: 0,
-          volB: 0,
-          volH: 0,
-          totCft: 0,
-          eWayBillExpiredDate: DateTime.now().toIso8601String(),
-          eWayBillInvoiceDate: DateTime.now().toIso8601String(),
-          image: "",
-        )
-      ],
+      docketInvoiceList: addedInvoices.toList(),
     );
     return quickDocketSubmitRequest;
+  }
+
+  void addInvoice() {
+    if (eWayBillNoController.text.isEmpty) {
+       TmsToast.msg("Please enter EWay Bill No");
+       return;
+    }
+    if (eWayBillNoController.text.length != 12) {
+      TmsToast.msg("EWay Bill No must be 12 digits");
+      return;
+    }
+
+    int sequence = addedInvoices.length + 1;
+    
+    addedInvoices.add(
+      DocketInvoice(
+        invno: sequence.toString(),
+        prodcd: "",
+        pkgsty: "",
+        pkgs: int.tryParse(noOfPackageController.text) ?? 0,
+        decval: sequence,
+        actuwt: int.tryParse(approxWeightController.text) ?? 0,
+        chrgwt: int.tryParse(approxWeightController.text) ?? 0,
+        ewbno: eWayBillNoController.text,
+        volL: 0,
+        volB: 0,
+        volH: 0,
+        totCft: 0,
+        eWayBillExpiredDate: eWayBillExpiredDate.isEmpty ? DateTime.now().toIso8601String() : eWayBillExpiredDate,
+        eWayBillInvoiceDate: eWayBillInvoiceDate.isEmpty ? DateTime.now().toIso8601String() : eWayBillInvoiceDate,
+        eWayInvoicevalue: sequence.toDouble(),
+        image: "",
+      )
+    );
+
+    // Clear eway bill specific controllers after adding
+    eWayBillNoController.clear();
+    eWayInvoiceValueController.clear();
+    invoiceNoController.clear();
+    TmsToast.msg("Invoice $sequence added successfully");
+  }
+
+  void removeInvoice(int index) {
+    addedInvoices.removeAt(index);
+    // Re-sequence
+    List<DocketInvoice> newList = [];
+    for (int i = 0; i < addedInvoices.length; i++) {
+        int newSeq = i + 1;
+        var old = addedInvoices[i];
+        newList.add(DocketInvoice(
+            invno: newSeq.toString(),
+            prodcd: old.prodcd,
+            pkgsty: old.pkgsty,
+            pkgs: old.pkgs,
+            decval: newSeq,
+            actuwt: old.actuwt,
+            chrgwt: old.chrgwt,
+            ewbno: old.ewbno,
+            volL: old.volL,
+            volB: old.volB,
+            volH: old.volH,
+            totCft: old.totCft,
+            eWayBillExpiredDate: old.eWayBillExpiredDate,
+            eWayBillInvoiceDate: old.eWayBillInvoiceDate,
+            eWayInvoicevalue: newSeq.toDouble(),
+            image: old.image,
+        ));
+    }
+    addedInvoices.assignAll(newList);
   }
 
   ///Quick Docket
@@ -477,6 +597,112 @@ class QuickDocketController extends GetxController {
     } catch (e) {
       WebService.logger.e("Could not launch PDF URL: $url", error: e);
       TmsToast.msg("Could not launch PDF URL");
+    }
+  }
+
+  Future<void> getEWayBillDetailsApi({required String eWayBillNo}) async {
+    final String companyCode = Pref().getCompanyCode();
+    final body = jsonEncode({
+      "lsno": eWayBillNo,
+      "companyCode": companyCode,
+    });
+
+    WebService.logger.i("EWay Bill Details Request: $body");
+    appLoader.show();
+
+    try {
+      final dio.Response response = await WebService.tmsPostRequest(
+        url: ApiService.getEwaybillDetailsFromAPI,
+        body: body,
+      );
+
+      WebService.logger.i("EWay Bill Details Response: ${response.data}");
+      appLoader.hide();
+
+      if (response.statusCode == 200) {
+        EWayBillDetailsResponse res = eWayBillDetailsResponseFromJson(response.data);
+        if (res.status == 200 && res.data.status == 1) {
+          final data = res.data;
+
+          invoiceNoController.text = data.invno;
+          eWayInvoiceValueController.text = data.eWayInvoicevalue.toInt().toString();
+          eWayInvoicevalue = data.eWayInvoicevalue;
+          eWayBillExpiredDate = data.eWayBillExpiredDate;
+          eWayBillInvoiceDate = data.eWayBillInvoiceDate;
+          fromCityController.text = data.fromCity;
+          selectFromCity.value = data.fromCity;
+          toCityController.text = data.toCity;
+          selectCity.value = data.toCity;
+
+          // Set codes
+          billingType.value = data.paybas;
+          // Find description for displaying in UI
+          for (var item in pyaBasList) {
+            if (item.codeId == data.paybas) {
+              billingTypeDesc.value = item.codeDesc;
+              break;
+            }
+          }
+
+          billingPartyId = data.partyCode;
+          billingPartyName = data.partyName;
+          billingPartyNameRx.value = data.partyName;
+
+          consignorId = data.csgncd;
+          consignorName = data.csgnm;
+          consignorNameRx.value = "${data.csgncd} - ${data.csgnm}";
+
+          consigneeId = data.csgecd;
+          consigneeName = data.csgenm;
+          consigneeNameRx.value = data.csgenm;
+
+          consignorController.text = data.csgnm;
+          consigneeController.text = data.csgenm;
+
+          // Fetch lists so the user can edit/change the auto-filled values
+          await custListApi();
+          
+          TmsToast.msg(data.message);
+        } else {
+          TmsToast.msg(res.data.message.isEmpty ? res.message : res.data.message);
+        }
+      }
+    } catch (e) {
+      appLoader.hide();
+      WebService.logger.e("Error fetching EWay Bill Details", error: e);
+    }
+  }
+
+  Future<void> getCityByLocationApi({required String locCode, required bool isFromCity}) async {
+    final body = jsonEncode({
+      "locCode": locCode,
+      "prefix": "%%%"
+    });
+
+    WebService.logger.i("Get City By Location Request: $body");
+
+    try {
+      final dio.Response response = await WebService.tmsPostRequest(
+        url: ApiService.getCityByLocation,
+        body: body,
+      );
+
+      WebService.logger.i("Get City By Location Response ($locCode): ${response.data}");
+
+      if (response.statusCode == 200) {
+        GetCityByLocationResponse cityByLocResponse = getCityByLocationResponseFromJson(response.data);
+        List<CityList> mappedList = cityByLocResponse.data.locationCodes.map((e) => 
+          CityList(location: e.location, cityCode: 0)
+        ).toList();
+
+        if (isFromCity) {
+          fromCityList.assignAll(mappedList);
+        } else {
+          toCityList.assignAll(mappedList);
+        }
+      }
+    } catch (e) {
+      WebService.logger.e("Error fetching City By Location", error: e);
     }
   }
 }

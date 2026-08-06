@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:hugeicons/hugeicons.dart';
 import '../../../model/drs_model/drs_generate/vendor_type_model.dart';
 import '../../../model/drs_model/drs_generate/vendor_list_model.dart';
 import '../../../model/drs_model/drs_generate/vehicle_list_model.dart';
@@ -12,14 +13,20 @@ import '../../../model/drs_model/drs_generate/delivery_agent_model.dart';
 import '../../../model/drs_model/drs_generate/crossing_agent_model.dart';
 import '../../../model/drs_model/drs_generate/available_docket_model.dart';
 import '../../../model/drs_model/drs_generate/prepare_drs_model.dart';
+import '../../../model/drs_model/update_part_b_response.dart';
+import '../../../model/drs_model/generate_consolidated_response.dart';
 import '../../../utils/pref.dart';
 import '../../../utils/tmsapi_method.dart';
 import '../../../utils/tmsapp_api.dart';
 import '../../../widgets/tost.dart';
 import '../../../widgets/submit_alert_dialog.dart';
+import '../../../widgets/custom_loader.dart';
+import '../../../widgets/tms_button.dart';
+import '../../../widgets/tms_richtext.dart';
 
 class DRSGenerateController extends GetxController {
   final formKey = GlobalKey<FormState>();
+  AppLoader appLoader = AppLoader();
 
   // Text Controllers
   final manualDrsNoController = TextEditingController();
@@ -280,11 +287,26 @@ class DRSGenerateController extends GetxController {
       }
     }
 
+    if (driverNameController.text.isEmpty) {
+      TmsToast.msg("Please enter driver name");
+      return;
+    }
+
+    if (mobileNoController.text.isEmpty) {
+      TmsToast.msg("Please enter driver mobile number");
+      return;
+    }
+
     isLoadingSubmit.value = true;
     try {
+      DateTime selectedDate = DateFormat('dd MMM yyyy').parse(drsDateController.text);
+      DateTime now = DateTime.now();
+      DateTime drsDateTime = DateTime(selectedDate.year, selectedDate.month, selectedDate.day, now.hour, now.minute, now.second);
+      String apiFormattedDate = "${DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').format(drsDateTime)}Z";
+
       var request = PrepareDRSRequest(
         drsNo: manualDrsNoController.text,
-        drscDate: DateFormat('yyyy-MM-ddTHH:mm:ss.SSSZ').format(DateTime.now()),
+        drscDate: apiFormattedDate,
         vendorcode: isMarket ? "8888" : (selectedVendor.value?.vendor_Code ?? ""),
         vendorname: isMarket ? manualVendorNameController.text : (selectedVendor.value?.vendor_Name ?? ""),
         vehicleNo: isMarket ? manualVehicleNoController.text : (selectedVehicle.value?.vehno ?? ""),
@@ -312,7 +334,7 @@ class DRSGenerateController extends GetxController {
         wtloaded: 0,
         startKM: vehicleDetails.value?.startKM ?? 0,
         driver_Id: driverDetails.value?.driver_Id ?? 0,
-        driver_Name: driverDetails.value?.driver_Name ?? "",
+        driver_Name: driverNameController.text,
         mobileno: mobileNoController.text,
         license_No: driverDetails.value?.license_No ?? "",
         issue_By_RTO: driverDetails.value?.issue_By_RTO ?? "",
@@ -331,7 +353,7 @@ class DRSGenerateController extends GetxController {
           trN_MOD: d.trN_MOD,
           dkttot: 1,
           desT_CD: d.desT_CD,
-          pdcdt: DateFormat('yyyy-MM-ddTHH:mm:ss.SSSZ').format(DateTime.now()),
+          pdcdt: apiFormattedDate,
           bkg_Date: d.bkg_Date,
           rate: 0,
           ratetype: 0,
@@ -358,6 +380,10 @@ class DRSGenerateController extends GetxController {
             onTapText: "OK",
             buttonSize: const Size(100, 40),
             isShowImage: true,
+            isPartBShow: true,
+            partBTap: () {
+              updatePartBApi(context: Get.context!, docNo: drsNo);
+            },
             onPressed: () {
               Get.back(); // close dialog
               Get.back(); // go back to previous screen
@@ -451,5 +477,205 @@ class DRSGenerateController extends GetxController {
     } finally {
       isLoadingAddCnote.value = false;
     }
+  }
+
+  Future<void> updatePartBApi({required BuildContext context, required String docNo}) async {
+    appLoader.show();
+    final url = "${ApiService.updatePartB}?DocNo=$docNo&BaseCompanyCode=${Pref().getCompanyCode()}";
+    try {
+      final response = await WebService.tmsPostRequest(url: url, body: "");
+      appLoader.hide();
+      if (response.statusCode == 200) {
+        List<UpdatePartBResponse> resList = updatePartBResponseFromJson(response.data);
+        if (resList.isNotEmpty) {
+          showPartBDetailsDialog(context, resList, docNo);
+        } else {
+          TmsToast.msg("ewaybill no in this docket type");
+        }
+      } else {
+        TmsToast.msg("Part B Error: ${response.statusMessage}");
+      }
+    } catch (e) {
+      appLoader.hide();
+      TmsToast.msg("ewaybill no in this docket type");
+    }
+  }
+
+  void showPartBDetailsDialog(BuildContext context, List<UpdatePartBResponse> details, String docNo) {
+    Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: const BoxDecoration(
+                color: Color(0xff232F34),
+                borderRadius: BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text("Part B Details", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  InkWell(onTap: () => Get.back(), child: const Icon(Icons.close, color: Colors.white)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: Get.height * 0.4),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: details.length,
+                        itemBuilder: (context, index) {
+                          final item = details[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                              boxShadow: [
+                                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, 2))
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                TmsRichText(
+                                  text: "EWayBill: ",
+                                  richText: item.ewayBillNo,
+                                  color: const Color(0xff232F34),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                const SizedBox(height: 4),
+                                TmsRichText(text: "Vehicle: ", richText: item.vehicleNo, color: Colors.grey),
+                                TmsRichText(text: "Status: ", richText: item.errorMsg, color: Colors.green),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  TmsButton(
+                    text: "Generate Consolidated",
+                    size: const Size(double.infinity, 45),
+                    onPressed: () {
+                      Get.back();
+                      generateConsolidatedEWayBillsApi(context: context, docNo: docNo);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> generateConsolidatedEWayBillsApi({required BuildContext context, required String docNo}) async {
+    appLoader.show();
+    final url = "${ApiService.generateConsolidatedEWayBills}?DocNo=$docNo&BaseCompanyCode=${Pref().getCompanyCode()}";
+    try {
+      final response = await WebService.tmsPostRequest(url: url, body: "");
+      appLoader.hide();
+      if (response.statusCode == 200) {
+        GenerateConsolidatedResponse res = generateConsolidatedResponseFromJson(response.data);
+        if (res.status == 200) {
+          TmsToast.msg("Done partB");
+          showConsolidatedDialog(context, res);
+        } else {
+          TmsToast.msg(res.message);
+        }
+      } else {
+        TmsToast.msg("Consolidated Error: ${response.statusMessage}");
+      }
+    } catch (e) {
+      appLoader.hide();
+      TmsToast.msg("Error generating consolidated EWay Bills");
+    }
+  }
+
+  void showConsolidatedDialog(BuildContext context, GenerateConsolidatedResponse res) {
+    Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: const BoxDecoration(
+                color: Color(0xff232F34),
+                borderRadius: BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
+              ),
+              child: const Center(
+                child: Text("Consolidated EWay Bills", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HugeIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle01, color: Colors.green, size: 50),
+                  const SizedBox(height: 15),
+                  const Text("Done partB", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 20),
+                  if (res.data.groups.isNotEmpty) ...{
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        children: [
+                          TmsRichText(text: "Consolidated No: ", richText: res.data.groups[0].cEwaybillNo, color: const Color(0xff232F34)),
+                          const SizedBox(height: 5),
+                          TmsRichText(text: "Valid Upto: ", richText: res.data.groups[0].cEwaybillVldt, color: Colors.grey, fontSize1: 12),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("EWay Bills included:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    ),
+                    const SizedBox(height: 8),
+                    ...res.data.groups[0].ewayBillNumbers.map((no) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                          const SizedBox(width: 8),
+                          Text(no, style: const TextStyle(fontSize: 13)),
+                        ],
+                      ),
+                    )).toList(),
+                  },
+                  const SizedBox(height: 25),
+                  TmsButton(
+                    text: "OK",
+                    size: const Size(double.infinity, 45),
+                    onPressed: () => Get.back(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

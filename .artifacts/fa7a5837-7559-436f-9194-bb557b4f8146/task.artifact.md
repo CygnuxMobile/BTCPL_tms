@@ -1,0 +1,4 @@
+- [x] Add imports and helper methods for Part B process in `thc_generate_controller.dart`.
+- [x] Update `submitTHC` success dialog to show Part B button.
+- [x] Port dialog methods (`showPartBDetailsDialog`, `showConsolidatedDialog`) from `DRSGenerateController`.
+- [x] Verify the integration.

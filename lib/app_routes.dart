@@ -5,6 +5,7 @@ class AppRoutes {
   static const String docketDetails = '/DocketDetails';
   static const String docketPackageScreen = '/DocketPackageScreen';
   static const String thcDetailsScreen = '/ThcDetailsScreen';
+  static const String thcGenerateScreen = '/thcGenerateScreen';
   static const String qRScanScreen = '/QrScanScreen';
   static const String arrivalScreen = '/ArrivalScreen';
   static const String podScreen = '/podScreen';

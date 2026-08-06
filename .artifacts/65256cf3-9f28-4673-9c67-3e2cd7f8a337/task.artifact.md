@@ -1,0 +1,24 @@
+# Task: Implement THC Generate Screen
+
+- [x] Add `thcGenerateScreen` route to `AppRoutes`
+- [x] Add `THCGenerateScreen` to `GetPage` list in `get_page.dart`
+- [x] Update `dash_board_screen.dart` to navigate to `thcGenerateScreen`
+- [x] Create THC models:
+    - [x] `lib/model/thc_model/thc_generate/prepare_thc_model.dart`
+    - [x] `lib/model/thc_model/thc_generate/available_mf_model.dart`
+- [x] Update `ApiService` with THC endpoints in `lib/utils/tmsapp_api.dart`
+- [x] Implement `THCGenerateController` in `lib/moduls/thc_page/thc_generate_controller.dart`
+- [x] Implement `THCGenerateBinding` in `lib/moduls/thc_page/thc_generate_binding.dart`
+- [x] Implement `THCGenerateScreen` in `lib/moduls/thc_page/thc_generate_screen.dart`
+- [x] Fix build errors in `THCGenerateScreen` (missing `intl` import, invalid icon, nullable color)
+- [x] Integrate `GetRoutesFromRouteType` API for Route Name selection
+- [x] Create `RouteListResponse` model
+- [x] Update `GetVendorType` API parameters (routeMode: "S", moduleID: "")
+- [x] Implement `GetMFListFromRouteInTHC` API triggered by route selection
+- [x] Update THC Date format to `dd MMMM yyyy` for API compatibility
+- [x] Implement `GetTripsheetNo` API triggered by vehicle selection
+- [x] Implement `GetTripSheetDriverDetails` API triggered by tripsheet number
+- [x] Auto-populate Driver Name and Mobile Number from Tripsheet details
+- [x] Create `TripsheetNoResponse` model
+- [x] Handle list response in `GetTripsheetNo` and filter out `"--Select--"`
+- [ ] Verify functionality and layout

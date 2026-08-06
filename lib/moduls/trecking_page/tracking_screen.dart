@@ -131,12 +131,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       children: [
                         Row(
                           children: [
-                            if (trackingController.docketNumber!.isNotEmpty) ...{
+                            if (trackingController.docketNumber.isNotEmpty) ...{
                               TmsText(
                                 text: trackingController.docketNumber ?? '',
                               ),
                             },
-                            if (trackingController.noOfPkgs!.isNotEmpty) ...{
+                            if (trackingController.noOfPkgs.isNotEmpty) ...{
                               Spacer(),
                               TmsTrackingListView(
                                   text: trackingController.noOfPkgs ?? '',
@@ -145,13 +145,13 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             },
                           ],
                         ),
-                        if (trackingController.docketDate!.isNotEmpty) ...{
+                        if (trackingController.docketDate.isNotEmpty) ...{
                           TmsTrackingListView(
                               text: trackingController.docketDate ?? '',
                               icon: HugeIcons.strokeRoundedCalendar03,
                               height: 25),
                         },
-                        if (trackingController.billingParty!.isNotEmpty) ...{
+                        if (trackingController.billingParty.isNotEmpty) ...{
                           Row(
                             children: [
                               const HugeIcon(
@@ -179,7 +179,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         SizedBox(
                           height: 05,
                         ),
-                        if (trackingController.consignee!.isNotEmpty) ...{
+                        if (trackingController.consignee.isNotEmpty) ...{
                           Row(
                             children: [
                               const HugeIcon(
@@ -234,7 +234,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ],
                     ),
                   ),
-                  if (trackingController.Image!.isNotEmpty) ...{
+                  if (trackingController.Image.isNotEmpty) ...{
                     Padding(
                       padding: const EdgeInsets.only(left: 10, top: 01),
                       child: TmsText(
@@ -285,7 +285,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             borderRadius: BorderRadius.circular(5),
                             child: CachedNetworkImage(
                               fit: BoxFit.fill,
-                              imageUrl: trackingController.Image!,
+                              imageUrl: trackingController.Image,
                               progressIndicatorBuilder: (context, url, downloadProgress) => Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
@@ -303,7 +303,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                     ),
                   },
-                  if (trackingController.destcd!.isNotEmpty) ...{
+                  if (trackingController.destcd.isNotEmpty) ...{
                     Container(
                       height: AppSize.size(context).height * 0.11,
                       decoration: BoxDecoration(

@@ -12,12 +12,16 @@ import '../../model/drs_model/drs_update_details/drs_update_details_response.dar
 import '../../model/drs_model/drs_update_list/drs_update_list_request.dart';
 import '../../model/drs_model/drs_update_list/drs_update_list_response.dart';
 import '../../model/drs_model/general_master_response.dart';
+import '../../model/drs_model/update_part_b_response.dart';
+import '../../model/drs_model/generate_consolidated_response.dart';
 import '../../utils/date_format.dart';
 import '../../utils/pref.dart';
 import '../../utils/tmsapi_method.dart';
 import '../../utils/tmsapp_api.dart';
 import '../../widgets/dashboard_widgets/custom_drawer.dart';
 import '../../widgets/submit_alert_dialog.dart';
+import '../../widgets/tms_button.dart';
+import '../../widgets/tms_richtext.dart';
 import '../../widgets/tost.dart';
 import '../home_page/dash_board_screen.dart';
 
@@ -361,6 +365,10 @@ class DRSController extends GetxController {
               updateDrsApi(context: context, drsId: tapDrsNo!);
             },
             onTapText: 'Done',
+            isPartBShow: true,
+            partBTap: () {
+              updatePartBApi(context: context, docNo: tapDrsNo!);
+            },
             icon: HugeIcons.strokeRoundedCheckmarkCircle01,
           );
         } else {
@@ -373,5 +381,205 @@ class DRSController extends GetxController {
       appLoader.hide();
       TmsToast.msg('Drs Submit error ${error.toString()}');
     }
+  }
+
+  Future<void> updatePartBApi({required BuildContext context, required String docNo}) async {
+    appLoader.show();
+    final url = "${ApiService.updatePartB}?DocNo=$docNo&BaseCompanyCode=${Pref().getCompanyCode()}";
+    try {
+      final dio.Response response = await WebService.tmsPostRequest(url: url, body: "");
+      appLoader.hide();
+      if (response.statusCode == 200) {
+        List<UpdatePartBResponse> resList = updatePartBResponseFromJson(response.data);
+        if (resList.isNotEmpty) {
+          showPartBDetailsDialog(context, resList, docNo);
+        } else {
+          TmsToast.msg("ewaybill no in this docket type");
+        }
+      } else {
+        TmsToast.msg("Part B Error: ${response.statusMessage}");
+      }
+    } catch (e) {
+      appLoader.hide();
+      TmsToast.msg("ewaybill no in this docket type");
+    }
+  }
+
+  void showPartBDetailsDialog(BuildContext context, List<UpdatePartBResponse> details, String docNo) {
+    Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: const BoxDecoration(
+                color: Color(0xff232F34),
+                borderRadius: BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text("Part B Details", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  InkWell(onTap: () => Get.back(), child: const Icon(Icons.close, color: Colors.white)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: Get.height * 0.4),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: details.length,
+                        itemBuilder: (context, index) {
+                          final item = details[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                              boxShadow: [
+                                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, 2))
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                TmsRichText(
+                                  text: "EWayBill: ",
+                                  richText: item.ewayBillNo,
+                                  color: const Color(0xff232F34),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                const SizedBox(height: 4),
+                                TmsRichText(text: "Vehicle: ", richText: item.vehicleNo, color: Colors.grey),
+                                TmsRichText(text: "Status: ", richText: item.errorMsg, color: Colors.green),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  TmsButton(
+                    text: "Generate Consolidated",
+                    size: const Size(double.infinity, 45),
+                    onPressed: () {
+                      Get.back();
+                      generateConsolidatedEWayBillsApi(context: context, docNo: docNo);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> generateConsolidatedEWayBillsApi({required BuildContext context, required String docNo}) async {
+    appLoader.show();
+    final url = "${ApiService.generateConsolidatedEWayBills}?DocNo=$docNo&BaseCompanyCode=${Pref().getCompanyCode()}";
+    try {
+      final dio.Response response = await WebService.tmsPostRequest(url: url, body: "");
+      appLoader.hide();
+      if (response.statusCode == 200) {
+        GenerateConsolidatedResponse res = generateConsolidatedResponseFromJson(response.data);
+        if (res.status == 200) {
+          TmsToast.msg("Done partB hoy tevu");
+          showConsolidatedDialog(context, res);
+        } else {
+          TmsToast.msg(res.message);
+        }
+      } else {
+        TmsToast.msg("Consolidated Error: ${response.statusMessage}");
+      }
+    } catch (e) {
+      appLoader.hide();
+      TmsToast.msg("Error generating consolidated EWay Bills");
+    }
+  }
+
+  void showConsolidatedDialog(BuildContext context, GenerateConsolidatedResponse res) {
+    Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: const BoxDecoration(
+                color: Color(0xff232F34),
+                borderRadius: BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
+              ),
+              child: const Center(
+                child: Text("Consolidated EWay Bills", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HugeIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle01, color: Colors.green, size: 50),
+                  const SizedBox(height: 15),
+                  const Text("Done partB hoy tevu", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 20),
+                  if (res.data.groups.isNotEmpty) ...{
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        children: [
+                          TmsRichText(text: "Consolidated No: ", richText: res.data.groups[0].cEwaybillNo, color: const Color(0xff232F34)),
+                          const SizedBox(height: 5),
+                          TmsRichText(text: "Valid Upto: ", richText: res.data.groups[0].cEwaybillVldt, color: Colors.grey, fontSize1: 12),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("EWay Bills included:", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    ),
+                    const SizedBox(height: 8),
+                    ...res.data.groups[0].ewayBillNumbers.map((no) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                          const SizedBox(width: 8),
+                          Text(no, style: const TextStyle(fontSize: 13)),
+                        ],
+                      ),
+                    )).toList(),
+                  },
+                  const SizedBox(height: 25),
+                  TmsButton(
+                    text: "OK",
+                    size: const Size(double.infinity, 45),
+                    onPressed: () => Get.back(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

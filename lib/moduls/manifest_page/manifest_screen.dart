@@ -182,11 +182,42 @@ class _ManifestScreenState extends State<ManifestScreen> {
                             onChanged: (value) async {
                               await Pref().saveNextLocation(val: mfCtrl.LocationName(value));
                               print('=====${Pref().getNextLocation()}');
-                              mfCtrl.hideTextFocus.requestFocus();
+                              // mfCtrl.hideTextFocus.requestFocus();
+                              mfCtrl.scanFocusNode.requestFocus();
                             },
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 15,
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: Colors.white,
+                      border: Border.all(color: Colors.grey.withOpacity(0.5), width: 1),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10),
+                      child: TextFormField(
+                        controller: mfCtrl.manifestScanController,
+                        focusNode: mfCtrl.scanFocusNode,
+                        decoration: const InputDecoration(
+                          hintText: 'Scan or Enter Docket/Serial No.',
+                          border: InputBorder.none,
+                          prefixIcon: Icon(Icons.qr_code_scanner, color: Color(0xff232F34)),
+                        ),
+                        onChanged: (value) {
+                          mfCtrl.onScanChanged(context, value);
+                        },
+                        onFieldSubmitted: (value) {
+                          if (value.trim().isNotEmpty) {
+                            mfCtrl.checkScanResult(context, value.trim());
+                          }
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(

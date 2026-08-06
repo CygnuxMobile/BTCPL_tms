@@ -11,8 +11,10 @@ submitAlertDialog({
   required void Function() onTap,
   void Function()? printerTap,
   void Function()? pdfTap,
+  void Function()? partBTap,
   bool isPrintShow = false,
   bool isPdfShow = false,
+  bool isPartBShow = false,
   required String onTapText,
 }) {
   showDialog<void>(
@@ -74,6 +76,12 @@ submitAlertDialog({
                       onPressed: pdfTap ?? () {},
                     ),
                   },
+                  if (isPartBShow) ...{
+                    TmsButton(
+                      text: "Part B",
+                      onPressed: partBTap ?? () {},
+                    ),
+                  },
                 ],
               ),
             ),
@@ -92,6 +100,8 @@ TmsAlertDialog({
   String title = '',
   String description = '',
   required VoidCallback onPressed,
+  VoidCallback? partBTap,
+  bool isPartBShow = false,
   required Size buttonSize,
   required String onTapText,
   required bool isShowImage,
@@ -138,11 +148,25 @@ TmsAlertDialog({
               SizedBox(
                 height: 10,
               ),
-              Button(
-                text: onTapText,
-                textSize: 13,
-                size: buttonSize,
-                onPressed: onPressed
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Button(
+                    text: onTapText,
+                    textSize: 13,
+                    size: buttonSize,
+                    onPressed: onPressed
+                  ),
+                  if (isPartBShow) ...{
+                    const SizedBox(width: 10),
+                    Button(
+                      text: "Part B",
+                      textSize: 13,
+                      size: buttonSize,
+                      onPressed: partBTap ?? () {}
+                    ),
+                  },
+                ],
               ),
             ],
           ),

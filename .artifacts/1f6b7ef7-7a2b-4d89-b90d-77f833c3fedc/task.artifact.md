@@ -1,0 +1,6 @@
+- [x] Update `tmsapp_api.dart` with `prepareTHCFull` endpoint.
+- [x] Create `prepare_thc_full_model.dart` with the new request structure.
+- [x] Update `thc_generate_controller.dart` to map data and use the new API.
+- [x] Set 10-digit limit and validation for Mobile Number field in `thc_generate_screen.dart`.
+- [x] Add success dialog after THC submission.
+- [x] Verify functionality.

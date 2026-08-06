@@ -29,7 +29,8 @@ abstract class AppEnvironments {
       'tracking',
       'drs',
       'drsGenerate',
-      'prq'
+      'prq',
+      'thc'
     ];
   }
 }

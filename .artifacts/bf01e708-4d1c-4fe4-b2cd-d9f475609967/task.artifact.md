@@ -1,0 +1,5 @@
+- [x] Improve error handling and feedback in `manifest_controller.dart`
+    - [x] Update `checkValidSerialNoPost` for safer execution and loader handling
+    - [x] Update `checkValidSerialData` to clear input and show feedback on all paths
+    - [x] Update `prepareManifestSubmit` to handle errors and hide loader correctly
+- [ ] Verify changes in `Manifest` screen

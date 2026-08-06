@@ -1080,3 +1080,91 @@ Future<void> DrsBottomSheetArrival(context) async {
     isScrollControlled: true,
   );
 }
+
+Future<void> thcCustomBottomSheet(context) async {
+  final formKey = GlobalKey<FormState>();
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (BuildContext bc) {
+      return LoaderOverlay(
+        useDefaultLoading: false,
+        overlayColor: Colors.black.withOpacity(0.3),
+        child: Padding(
+          padding: MediaQuery.of(bc).viewInsets,
+          child: Container(
+            height: AppSize.size(context).height / 1.8,
+            decoration: const BoxDecoration(
+              borderRadius:
+                  BorderRadius.only(topRight: Radius.circular(30), topLeft: Radius.circular(30)),
+              color: Colors.white,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 30),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const TmsText(
+                        text: 'Enter THC number',
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: Color(0xFF023E8A),
+                          size: 35,
+                        ),
+                        onPressed: () {
+                          Get.back();
+                        },
+                      )
+                    ],
+                  ),
+                  const SizedBox(
+                    height: 20,
+                  ),
+                  Form(
+                    key: formKey,
+                    child: TextFormField(
+                      controller: ctrl.thcNumber,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        hintText: 'THC NO',
+                        labelStyle: TextStyle(color: Colors.black),
+                      ),
+                      validator: (value) {
+                        if (value!.isEmpty) {
+                          return 'Please enter THC number';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 30,
+                  ),
+                  TmsButton(
+                    onPressed: () {
+                      if (formKey.currentState!.validate()) {
+                        Get.back();
+                        TmsToast.msg('THC Details Screen coming soon...');
+                        ctrl.thcNumber.clear();
+                      }
+                    },
+                    text: ' Submit',
+                    size: const Size(double.infinity, 50),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    isScrollControlled: true,
+  );
+}
+
