@@ -201,38 +201,68 @@ class _ManifestScreenState extends State<ManifestScreen> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 10),
-                      child: TextFormField(
-                        controller: mfCtrl.manifestScanController,
-                        focusNode: mfCtrl.scanFocusNode,
-                        decoration: const InputDecoration(
-                          hintText: 'Scan or Enter Docket/Serial No.',
-                          border: InputBorder.none,
-                          prefixIcon: Icon(Icons.qr_code_scanner, color: Color(0xff232F34)),
+                      child: Obx(
+                        () => TextFormField(
+                          controller: mfCtrl.manifestScanController,
+                          focusNode: mfCtrl.scanFocusNode,
+                          decoration: InputDecoration(
+                            hintText: 'Scan or Enter Docket/Serial No.',
+                            border: InputBorder.none,
+                            prefixIcon: const Icon(Icons.qr_code_scanner, color: Color(0xff232F34)),
+                            suffixIcon: mfCtrl.searchText.value.isNotEmpty
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.clear, color: Colors.grey),
+                                        onPressed: () {
+                                          mfCtrl.manifestScanController.clear();
+                                          mfCtrl.onScanChanged(context, "");
+                                        },
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.search, color: Color(0xff232F34)),
+                                        onPressed: () {
+                                          if (mfCtrl.manifestScanController.text.trim().isNotEmpty) {
+                                            mfCtrl.checkScanResult(context, mfCtrl.manifestScanController.text.trim());
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  )
+                                : null,
+                          ),
+                          onChanged: (value) {
+                            mfCtrl.onScanChanged(context, value);
+                          },
+                          onFieldSubmitted: (value) {
+                            if (value.trim().isNotEmpty) {
+                              mfCtrl.checkScanResult(context, value.trim());
+                            }
+                          },
                         ),
-                        onChanged: (value) {
-                          mfCtrl.onScanChanged(context, value);
-                        },
-                        onFieldSubmitted: (value) {
-                          if (value.trim().isNotEmpty) {
-                            mfCtrl.checkScanResult(context, value.trim());
-                          }
-                        },
                       ),
                     ),
                   ),
                   const SizedBox(
                     height: 10,
                   ),
-                  Obx(() => mfCtrl.checkValidSerialNoDataList.isNotEmpty
+                  Obx(() => mfCtrl.filteredList.isNotEmpty
                       ? ListView.builder(
-                          itemCount: mfCtrl.checkValidSerialNoDataList.length,
+                          itemCount: mfCtrl.filteredList.length,
                           shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (BuildContext context, int index) {
                             String lastScan = mfCtrl.lastScanNo(index);
                             return GestureDetector(
                               onTap: () {
-                                ManifestScanDialog(
-                                    context, mfCtrl.checkValidSerialNoDataList[index].bcserials);
+                                if (mfCtrl.filteredList[index].bcserials != null &&
+                                    mfCtrl.filteredList[index].bcserials!.isNotEmpty) {
+                                  ManifestScanDialog(
+                                      context, mfCtrl.filteredList[index].bcserials);
+                                } else {
+                                  TmsToast.msg("No box details available for this docket");
+                                }
                               },
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 10),
@@ -252,13 +282,13 @@ class _ManifestScreenState extends State<ManifestScreen> {
                                           children: [
                                             TmsText(
                                               text:
-                                                  mfCtrl.checkValidSerialNoDataList[index].dockno!,
+                                                  mfCtrl.filteredList[index].dockno!,
                                               fontSize: 15,
                                             ),
                                             TmsManifestView(
                                                 color: Color(0xff646D72),
                                                 text:
-                                                    "${mfCtrl.checkValidSerialNoDataList[index].docketDate}",
+                                                    "${mfCtrl.filteredList[index].docketDate}",
                                                 icon: HugeIcons.strokeRoundedCalendar03,
                                                 height: 25),
                                           ],
@@ -266,7 +296,7 @@ class _ManifestScreenState extends State<ManifestScreen> {
                                         TmsManifestView(
                                             color: Color(0xff646D72),
                                             text:
-                                                '${mfCtrl.countScan(index)}/${mfCtrl.checkValidSerialNoDataList[index].bcserials!.length}',
+                                                '${mfCtrl.countScan(index)}/${mfCtrl.filteredList[index].bcserials!.length}',
                                             icon: HugeIcons.strokeRoundedPackage,
                                             height: 25),
                                       ],

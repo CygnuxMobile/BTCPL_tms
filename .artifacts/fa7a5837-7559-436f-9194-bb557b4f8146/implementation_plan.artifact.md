@@ -1,33 +1,32 @@
-# Implementation Plan - Set up Part B Process in THC Generation
+# Implementation Plan - Support Direct Docket Manifesting (No Box IDs)
 
-The user wants to implement the same post-submission success dialog process in the `THCGenerateController` as seen in the `DRSGenerateController`. This includes showing a "Part B" button in the success dialog and handling Part B updates and consolidated E-Way Bill generation.
+The user wants to update the Manifest module to support dockets that don't have associated Box IDs (empty `bcserials`). These dockets should be shown directly in the list, bypass the scan dialog, and be fully submitted.
 
 ## Proposed Changes
 
-### [THC Generation Component]
+### [Manifest Module]
 
-#### [MODIFY] [thc_generate_controller.dart](file:///E:/Aayush/flutter/BTCPL_tms-git/lib/moduls/thc_page/thc_generate_controller.dart)
+#### [MODIFY] [manifest_controller.dart](file:///E:/Aayush/flutter/BTCPL_tms-git/lib/moduls/manifest_page/manifest_controller.dart)
+- **Allow Empty Serials**: In `checkValidSerialData`, remove the check that rejects dockets with empty `bcserials`.
+- **Handle Submission Logic**: Update `docketManifestAdd` to:
+    - Handle cases where `bcserials` is empty by using `totalPkg` and `actuwt` directly.
+    - Fix the current bug where serials from all dockets were being incorrectly counted against the global list size for `packagesLb`.
+- **Refine countScan**: If `bcserials` is empty, return `totalPkg` (as it's treated as a single unit scanned).
 
-1.  **Add necessary imports:**
-    - `package:hugeicons/hugeicons.dart`
-    - `../../widgets/tms_button.dart`
-    - `../../widgets/tms_richtext.dart`
-    - `../../model/drs_model/update_part_b_response.dart`
-    - `../../model/drs_model/generate_consolidated_response.dart`
+#### [MODIFY] [manifest_screen.dart](file:///E:/Aayush/flutter/BTCPL_tms-git/lib/moduls/manifest_page/manifest_screen.dart)
+- **Conditional Dialog**: Disable the `GestureDetector` that opens `ManifestScanDialog` if the docket has no box IDs.
+- **Display Update**: Ensure the package count display shows `totalPkg/totalPkg` for direct dockets.
 
-2.  **Update `submitTHC` method:**
-    - In the `TmsAlertDialog` call, add `isPartBShow: true`.
-    - Add `partBTap: () => updatePartBApi(context: Get.context!, docNo: thcNo)`.
+## User Review Required
 
-3.  **Add new methods ported from `DRSGenerateController`:**
-    - `updatePartBApi({required BuildContext context, required String docNo})`
-    - `showPartBDetailsDialog(BuildContext context, List<UpdatePartBResponse> details, String docNo)`
-    - `generateConsolidatedEWayBillsApi({required BuildContext context, required String docNo})`
-    - `showConsolidatedDialog(BuildContext context, GenerateConsolidatedResponse res)`
+> [!NOTE]
+> - **Submission Data**: For dockets without boxes, the `serials` list sent to the API will be empty for that specific docket, but the `docketManifests` entry will contain the full weight and package count. This assumes the backend handles docket-level manifests without individual serial numbers when they aren't available.
 
 ## Verification Plan
 
 ### Manual Verification
-- Verify that after successfully preparing a THC, a success dialog appears with an "OK" and a "Part B" button.
-- Verify that clicking "Part B" triggers the `updatePartBApi` call.
-- Verify that the Part B details dialog and consolidated dialogs work as expected (matching the DRS flow).
+1. Open Manifest screen.
+2. Enter a docket number that returns `bcserials: []`.
+3. Verify the docket is added to the list and shows its full package count (e.g., `1/1`).
+4. Verify that tapping the docket does NOT open the box scan dialog.
+5. Submit the manifest and verify the success dialog.

@@ -30,7 +30,7 @@ abstract class AppEnvironments {
       'drs',
       'drsGenerate',
       'prq',
-      'thc'
+      'thc',
     ];
   }
 }

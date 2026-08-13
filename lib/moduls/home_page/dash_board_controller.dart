@@ -117,7 +117,8 @@ class DashBoardController extends GetxController {
       "Attendance": "attendance",
       "Tracking": "tracking",
       "OutwardScan": "manifest", // Mapping OutwardScan to manifest as well
-      "THC": "thc",
+      "THC Generate": "thc",
+      "DRS Generate": "drsGenerate",
     };
 
     List<String> allowedMenus = [];

@@ -422,12 +422,12 @@ class THCGenerateController extends GetxController {
           loadcftwt: m.weight.split('/').first,
           sourceHub: mFirstHub,
           toHubNext: mNextHub,
-          thcdt: manifestDateFormat, // dd/MM/yyyy
+          thcdt: manifestDateFormat,
           routeCode: selectedRoute.value?.myRouteCode ?? "",
-          routeName: mRouteName,
+          routeName: mRouteName.contains(":") ? mRouteName.split(":").last : mRouteName,
           vehicleNo: isMarket ? manualVehicleNoController.text : (selectedVehicle.value?.vehno ?? ""),
-          actualDeptDate: actualDeptDateFormat, // dd MMM yyyy
-          actualDeptTime: currentTime, // HH:mm:ss
+          actualDeptDate: actualDeptDateFormat,
+          actualDeptTime: currentTime,
           pkgsno: m.packages.split('/').first,
           actuwt: m.weight.split('/').first,
         );
@@ -442,7 +442,7 @@ class THCGenerateController extends GetxController {
         loader: Pref().getUserId(),
         routeMode: "S",
         routeCode: selectedRoute.value?.myRouteCode ?? "",
-        routeName: fullRouteName,
+        routeName: fullRouteName.contains(":") ? fullRouteName.split(":").last : fullRouteName,
         seal: "",
         outRemark: "",
         tripsheetno: tripsheetNo.value,

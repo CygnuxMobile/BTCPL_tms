@@ -5,7 +5,9 @@ enum LoaderState { none, show, hide }
 
 class AppLoader {
   void hide() {
-    Get.back();
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
   }
 
   void show() {
@@ -22,7 +24,9 @@ class AppLoader {
 
 class TmsLoader {
   void hide() {
-    Get.back();
+    if (Get.isDialogOpen == true) {
+      Get.back();
+    }
   }
 
   void show() {

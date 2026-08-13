@@ -14,6 +14,7 @@ import '../../utils/tmsapi_method.dart';
 import '../../utils/tmsapp_api.dart';
 import '../../widgets/custom_loader.dart';
 import '../../widgets/manifest_widgets/custom_alertdialog.dart';
+import '../../widgets/submit_alert_dialog.dart';
 import '../../widgets/tost.dart';
 import '../docket_page/docket_controller.dart';
 import '../qr_page/qr_scan_ontroller.dart';
@@ -28,9 +29,22 @@ class ManifestController extends GetxController {
   FocusNode scanFocusNode = FocusNode();
 
   // String datetime = ();
-  late CheckValidSerialNoresponse checkValidSerialNoResponse;
 
   TextEditingController manifestScanController = TextEditingController();
+
+  // Observable for search/entry text
+  var searchText = "".obs;
+
+  // Getter for filtered list
+  List<Data> get filteredList {
+    if (searchText.value.isEmpty) {
+      return checkValidSerialNoDataList;
+    }
+    return checkValidSerialNoDataList
+        .where((item) =>
+            item.dockno!.toLowerCase().contains(searchText.value.toLowerCase()))
+        .toList();
+  }
 
   // final player = AudioPlayer();
 
@@ -43,17 +57,12 @@ class ManifestController extends GetxController {
   Timer? _scanTimer;
 
   void onScanChanged(BuildContext context, String value) {
-    if (_scanTimer?.isActive ?? false) _scanTimer?.cancel();
+    searchText.value = value.trim(); // Update search text for filtering
     
-    // Clear global lock if the input is different from what we last tried
+    // Automatic timer removed per request. 
+    // API calls now only happen on Search button tap or Enter key.
     if (value.trim() != tampScan) {
       tampScan = '';
-    }
-    
-    if (value.trim().isNotEmpty) {
-      _scanTimer = Timer(const Duration(milliseconds: 600), () {
-        checkScanResult(context, value.trim());
-      });
     }
   }
 
@@ -100,28 +109,36 @@ class ManifestController extends GetxController {
   Future<void> checkValidSerialData(context, String code) async {
     print("checkValidSerialData called with code: $code");
     try {
+      CheckValidSerialNoresponse? response;
       if (tampScan.isEmpty) {
         tampScan = code.trim();
-        var response = await checkValidSerialNoPost(code);
-        if (response != null) {
-          checkValidSerialNoResponse = response;
-        } else {
+        response = await checkValidSerialNoPost(code);
+        if (response == null) {
           tampScan = '';
           manifestScanController.clear();
           TmsToast.msg("Network Error or Invalid Response");
           return;
         }
+      } else {
+        // If already scanning this code, just return
+        if (tampScan == code.trim()) return;
+        
+        // If scanning a different code, we should wait or handle it. 
+        // For simplicity, we'll allow the new one if tampScan is empty.
+        // But here it's NOT empty.
+        return; 
       }
 
-      if (checkValidSerialNoResponse.data.dockno != null &&
-          checkValidSerialNoResponse.data.dockno!.isNotEmpty) {
-        checkValidSerialNoDataList.add(checkValidSerialNoResponse.data);
+      if (response.data.dockno != null &&
+          response.data.dockno!.isNotEmpty) {
+        checkValidSerialNoDataList.add(response.data);
         dataStatus(DataStatus.completed);
         manifestScanController.clear();
-        ScanMode(context, code);
+        ScanMode(context, code, response.data);
       } else {
+        tampScan = '';
         manifestScanController.clear();
-        mfAlertDialog(
+        await mfAlertDialog(
             context: context,
             title: 'Invalid',
             description: 'Wrong Scan Code.',
@@ -143,7 +160,7 @@ class ManifestController extends GetxController {
 
   bool isScan = false;
 
-  ScanMode(BuildContext context, String code) {
+  ScanMode(BuildContext context, String code, Data data) {
     print("ScanMode called for code: $code");
     Get.snackbar(
       "Scanned",
@@ -155,12 +172,11 @@ class ManifestController extends GetxController {
       borderRadius: 10.0,
       margin: EdgeInsets.all(10.0),
     );
-    for (var checkValidSerialNoData in checkValidSerialNoDataList) {
-      if (checkValidSerialNoData.bcserials!.isNotEmpty) {
-        for (var bcSerialsList in checkValidSerialNoData.bcserials!) {
-          bcSerialsList.isScanPkg = true;
-        }
+    if (data.bcserials != null && data.bcserials!.isNotEmpty) {
+      for (var bcSerialsList in data.bcserials!) {
+        bcSerialsList.isScanPkg = true;
       }
+      checkValidSerialNoDataList.refresh();
     }
   }
 
@@ -168,29 +184,41 @@ class ManifestController extends GetxController {
     docketManifest.clear();
     serial.clear();
     for (int i = 0; i < checkValidSerialNoDataList.length; i++) {
-      for (int k = 0; k < checkValidSerialNoDataList[i].bcserials!.length; k++) {
-        if (checkValidSerialNoDataList[i].bcserials![k].isScanPkg == true) {
-          serial.add(Serial(
-              bcserialNo: checkValidSerialNoDataList[i].bcserials![k].bcSerialNo,
-              docksf: checkValidSerialNoDataList[i].docksf!));
+      var item = checkValidSerialNoDataList[i];
+      int docketScannedPkgs = 0;
+      
+      if (item.bcserials != null && item.bcserials!.isNotEmpty) {
+        // Handle dockets WITH box scanning
+        for (int k = 0; k < item.bcserials!.length; k++) {
+          if (item.bcserials![k].isScanPkg == true) {
+            docketScannedPkgs++;
+            serial.add(Serial(
+                bcserialNo: item.bcserials![k].bcSerialNo,
+                docksf: item.docksf!));
+          }
         }
+      } else {
+        // Handle direct dockets (NO box scanning)
+        docketScannedPkgs = item.totalPkg ?? 0;
       }
 
-      double doc =
-          ((checkValidSerialNoDataList[i].actuwt! / checkValidSerialNoDataList[i].totalPkg!));
-      double weightLb = doc * serial.length;
+      double weightLb = 0;
+      if (item.totalPkg != null && item.totalPkg! > 0) {
+        double avgWeight = (item.actuwt ?? 0) / item.totalPkg!;
+        weightLb = avgWeight * docketScannedPkgs;
+      }
 
       docketManifest.add(
         DocketManifest(
-          dockno: checkValidSerialNoDataList[i].dockno!,
-          docksf: checkValidSerialNoDataList[i].docksf!,
-          packagesLb: serial.length,
+          dockno: item.dockno!,
+          docksf: item.docksf!,
+          packagesLb: docketScannedPkgs,
           weightLb: weightLb.toInt(),
-          orgCode: checkValidSerialNoDataList[i].orgCode!,
-          reDestCode: checkValidSerialNoDataList[i].reDestCode!,
-          docketDate: checkValidSerialNoDataList[i].docketDate!,
-          pkgsno: checkValidSerialNoDataList[i].totalPkg!,
-          actuwt: checkValidSerialNoDataList[i].actuwt!,
+          orgCode: item.orgCode!,
+          reDestCode: item.reDestCode!,
+          docketDate: item.docketDate!,
+          pkgsno: item.totalPkg!,
+          actuwt: item.actuwt!,
           newRate: 0,
           ratetype: '1',
         ),
@@ -204,9 +232,14 @@ class ManifestController extends GetxController {
   }
 
   RxInt countScan(i) {
+    var item = checkValidSerialNoDataList[i];
+    if (item.bcserials == null || item.bcserials!.isEmpty) {
+      return (item.totalPkg ?? 0).obs;
+    }
+    
     int scanCount = 0;
-    for (int j = 0; j < checkValidSerialNoDataList[i].bcserials!.length; j++) {
-      if (checkValidSerialNoDataList[i].bcserials![j].isScanPkg == true) {
+    for (int j = 0; j < item.bcserials!.length; j++) {
+      if (item.bcserials![j].isScanPkg == true) {
         scanCount++;
       }
     }
@@ -214,10 +247,15 @@ class ManifestController extends GetxController {
   }
 
   String lastScanNo(i) {
+    var item = checkValidSerialNoDataList[i];
+    if (item.bcserials == null || item.bcserials!.isEmpty) {
+      return item.dockno ?? "";
+    }
+
     String lastScan = "";
-    for (int j = 0; j < checkValidSerialNoDataList[i].bcserials!.length; j++) {
-      if (checkValidSerialNoDataList[i].bcserials![j].isScanPkg == true) {
-        lastScan = checkValidSerialNoDataList[i].bcserials![j].bcSerialNo;
+    for (int j = 0; j < item.bcserials!.length; j++) {
+      if (item.bcserials![j].isScanPkg == true) {
+        lastScan = item.bcserials![j].bcSerialNo;
       }
     }
     return lastScan;
@@ -231,7 +269,7 @@ class ManifestController extends GetxController {
   }
 
   Future<PrepareManifest?> prepareManifestSubmit() async {
-    try {
+      Get.back();
       AppLoader().show();
       final response = await _dio.post(
         ApiService.prepareManifest,
@@ -256,14 +294,27 @@ class ManifestController extends GetxController {
             responseType: ResponseType.plain),
       );
       print("-------${response.data}");
-
+ // Hide loader after API response
+      AppLoader().hide();
+      try {
       if (response.statusCode == 200) {
         PrepareManifestResponse prepareManifestSubmit =
             prepareManifestResponseFromJson(response.data);
 
         checkValidSerialNoDataList.clear();
-        TmsToast.msg(prepareManifestSubmit.message);
-        Get.offAndToNamed(AppRoutes.dashboardScreen);
+        
+        TmsAlertDialog(
+          context: Get.context!,
+          title: "Manifest Prepared Successfully",
+          description: "Manifest No: ${prepareManifestSubmit.data}",
+          onTapText: "OK",
+          buttonSize: const Size(100, 40),
+          isShowImage: true,
+          onPressed: () {
+            Get.back(); // close dialog
+            Get.offAllNamed(AppRoutes.dashboardScreen);
+          },
+        );
       } else {
         TmsToast.msg('Something is wrong: ${response.statusCode}');
       }
@@ -271,14 +322,12 @@ class ManifestController extends GetxController {
       print(err);
       TmsToast.msg('Submission failed: $err');
       return null;
-    } finally {
-      AppLoader().hide();
     }
     return null;
   }
 
-  void checkScanResult(BuildContext context, String code) {
-    print("checkScanResult called with code: $code");
+  Future<void> checkScanResult(BuildContext context, String input) async {
+    print("checkScanResult called with input: $input");
     if (Pref().getBaseLocation().isEmpty) {
       TmsToast.msg("Please select Base Location first");
       return;
@@ -287,14 +336,32 @@ class ManifestController extends GetxController {
       TmsToast.msg("Please select Next Location first");
       return;
     }
+
+    if (input.trim().isEmpty) return;
+
+    await _processSingleCode(context, input.trim());
+
+    manifestScanController.clear();
+    searchText.value = "";
+  }
+
+  Future<void> _processSingleCode(BuildContext context, String code) async {
+    print("_processSingleCode called with code: $code");
+
     int showOne = 0;
     int one = 0;
     bool isSerial = false, isScanPkg = false;
+
+    // First, check if the code matches any docket number already in our list
+    if (checkValidSerialNoDataList.any((item) => item.dockno == code)) {
+      return;
+    }
+
     if (checkValidSerialNoDataList.isNotEmpty) {
       for (var tapCheckValidSerialNoDataList in checkValidSerialNoDataList) {
         if (tapCheckValidSerialNoDataList.bcserials!.isNotEmpty) {
           for (var data in tapCheckValidSerialNoDataList.bcserials!) {
-            if (code.trim() == data.bcSerialNo) {
+            if (code == data.bcSerialNo) {
               isSerial = true;
               bool allScan = tapCheckValidSerialNoDataList.bcserials!
                   .every((element) => element.isScanPkg == true);
@@ -362,7 +429,7 @@ class ManifestController extends GetxController {
         }
       }
       if (!isSerial) {
-        checkValidSerialData(context, code);
+        await checkValidSerialData(context, code);
       }
 
       if (isScanPkg) {
@@ -379,7 +446,7 @@ class ManifestController extends GetxController {
         );
       }
     } else {
-      checkValidSerialData(context, code);
+      await checkValidSerialData(context, code);
     }
   }
 }

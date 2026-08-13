@@ -29,11 +29,7 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTextField(
-                  "Manual DRS No.",
-                  controller.manualDrsNoController,
-                  icon: HugeIcons.strokeRoundedNote01,
-                ),
+                _buildTextField("Manual DRS No.", controller.manualDrsNoController, icon: HugeIcons.strokeRoundedNote01),
                 const SizedBox(height: 16),
                 _buildTextField(
                   "DRS Date",
@@ -41,12 +37,7 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   readOnly: true,
                   icon: HugeIcons.strokeRoundedCalendar03,
                   onTap: () async {
-                    DateTime? pickedDate = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.now(),
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime.now(),
-                    );
+                    DateTime? pickedDate = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now());
                     if (pickedDate != null) {
                       String formattedDate = DateFormat('dd MMM yyyy').format(pickedDate);
                       controller.drsDateController.text = formattedDate;
@@ -54,27 +45,29 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   },
                 ),
                 const SizedBox(height: 16),
-                Obx(() => Dropdown(
-                  text: "Vendor Type".obs,
-                  list: controller.vendorTypeList.map((e) => e.vendorType).toList(),
-                  enabled: true.obs,
-                  isSize: false,
-                  onChanged: (val) {
-                    var selected = controller.vendorTypeList.firstWhere((e) => e.vendorType == val);
-                    controller.selectedVendorType.value = selected;
-                    if (selected.vendorType_Code != "XX") {
-                      controller.fetchVendors(selected.vendorType_Code);
-                      controller.manualVendorNameController.clear();
-                      controller.manualVehicleNoController.clear();
-                    } else {
-                      controller.selectedVendor.value = null;
-                      controller.selectedVehicle.value = null;
-                      controller.vendorList.clear();
-                      controller.vehicleList.clear();
-                    }
-                  },
-                  selectedItem: controller.selectedVendorType.value?.vendorType.obs,
-                )),
+                Obx(
+                  () => Dropdown(
+                    text: "Vendor Type".obs,
+                    list: controller.vendorTypeList.map((e) => e.vendorType).toList(),
+                    enabled: true.obs,
+                    isSize: false,
+                    onChanged: (val) {
+                      var selected = controller.vendorTypeList.firstWhere((e) => e.vendorType == val);
+                      controller.selectedVendorType.value = selected;
+                      if (selected.vendorType_Code != "XX") {
+                        controller.fetchVendors(selected.vendorType_Code);
+                        controller.manualVendorNameController.clear();
+                        controller.manualVehicleNoController.clear();
+                      } else {
+                        controller.selectedVendor.value = null;
+                        controller.selectedVehicle.value = null;
+                        controller.vendorList.clear();
+                        controller.vehicleList.clear();
+                      }
+                    },
+                    selectedItem: controller.selectedVendorType.value?.vendorType.obs,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Obx(() {
                   if (controller.selectedVendorType.value?.vendorType_Code == "XX") {
@@ -133,7 +126,17 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   }
                 }),
                 const SizedBox(height: 16),
-                _buildTextField("Driver Name", controller.driverNameController, icon: HugeIcons.strokeRoundedUser),
+                _buildTextField(
+                  "Driver Name",
+                  controller.driverNameController,
+                  icon: HugeIcons.strokeRoundedUser,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter driver name';
+                    }
+                    return null;
+                  },
+                ),
                 const SizedBox(height: 16),
                 _buildTextField(
                   "Mobile No.",
@@ -155,57 +158,50 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   },
                 ),
                 const SizedBox(height: 16),
-                Obx(() => Dropdown(
-                  text: "Delivery Agent".obs,
-                  list: controller.deliveryAgentList.map((e) => e.name).toList(),
-                  enabled: true.obs,
-                  isSize: false,
-                  onChanged: (val) {
-                    controller.selectedDeliveryAgent.value = controller.deliveryAgentList.firstWhere((e) => e.name == val);
-                  },
-                  selectedItem: controller.selectedDeliveryAgent.value?.name.obs,
-                )),
+                Obx(
+                  () => Dropdown(
+                    text: "Delivery Agent".obs,
+                    list: controller.deliveryAgentList.map((e) => e.name).toList(),
+                    enabled: true.obs,
+                    isSize: false,
+                    onChanged: (val) {
+                      controller.selectedDeliveryAgent.value = controller.deliveryAgentList.firstWhere((e) => e.name == val);
+                    },
+                    selectedItem: controller.selectedDeliveryAgent.value?.name.obs,
+                  ),
+                ),
                 const SizedBox(height: 16),
-                Obx(() => Dropdown(
-                  text: "Crossing Agent".obs,
-                  list: controller.crossingAgentList.map((e) => e.vendorname).toList(),
-                  enabled: true.obs,
-                  isSize: false,
-                  onChanged: (val) {
-                    controller.selectedCrossingAgent.value = controller.crossingAgentList.firstWhere((e) => e.vendorname == val);
-                  },
-                  selectedItem: controller.selectedCrossingAgent.value?.vendorname.obs,
-                )),
+                Obx(
+                  () => Dropdown(
+                    text: "Crossing Agent".obs,
+                    list: controller.crossingAgentList.map((e) => e.vendorname).toList(),
+                    enabled: true.obs,
+                    isSize: false,
+                    onChanged: (val) {
+                      controller.selectedCrossingAgent.value = controller.crossingAgentList.firstWhere((e) => e.vendorname == val);
+                    },
+                    selectedItem: controller.selectedCrossingAgent.value?.vendorname.obs,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 _buildTextField("Loading Supervisor", controller.loadingSupervisorController, icon: HugeIcons.strokeRoundedUser),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(
-                      child: _buildTextField(
-                        "Cnote No",
-                        controller.cnoteNoController,
-                        icon: HugeIcons.strokeRoundedNote01,
+                    Expanded(child: _buildTextField("Cnote No", controller.cnoteNoController, icon: HugeIcons.strokeRoundedNote01)),
+                    const SizedBox(width: 10),
+                    Obx(
+                      () => InkWell(
+                        onTap: controller.isLoadingAddCnote.value ? null : () => controller.addCnoteManual(),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xff232F34)),
+                          child: controller.isLoadingAddCnote.value
+                              ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : const Icon(Icons.add, color: Colors.white, size: 24),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Obx(() => InkWell(
-                      onTap: controller.isLoadingAddCnote.value ? null : () => controller.addCnoteManual(),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xff232F34),
-                        ),
-                        child: controller.isLoadingAddCnote.value
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                              )
-                            : const Icon(Icons.add, color: Colors.white, size: 24),
-                      ),
-                    )),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -252,12 +248,7 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   }),
                 ),
                 const SizedBox(height: 32),
-                Obx(() => TmsButton(
-                  text: "GENERATE DRS",
-                  size: const Size(double.infinity, 55),
-                  isLoading: controller.isLoadingSubmit.value,
-                  onPressed: () => controller.submitDRS(),
-                )),
+                Obx(() => TmsButton(text: "GENERATE DRS", size: const Size(double.infinity, 55), isLoading: controller.isLoadingSubmit.value, onPressed: () => controller.submitDRS())),
               ],
             ),
           ),
@@ -266,7 +257,16 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool readOnly = false, String? Function(String?)? validator, int? maxLength, TextInputType? keyboardType, VoidCallback? onTap, List<List<dynamic>> icon = HugeIcons.strokeRoundedDeliveryTruck01}) {
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller, {
+    bool readOnly = false,
+    String? Function(String?)? validator,
+    int? maxLength,
+    TextInputType? keyboardType,
+    VoidCallback? onTap,
+    List<List<dynamic>> icon = HugeIcons.strokeRoundedDeliveryTruck01,
+  }) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
@@ -276,11 +276,7 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
       padding: const EdgeInsets.only(left: 12),
       child: Row(
         children: [
-          HugeIcon(
-            icon: icon,
-            color: const Color(0xff232F34),
-            size: 25,
-          ),
+          HugeIcon(icon: icon, color: const Color(0xff232F34), size: 25),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(left: 10),
@@ -318,26 +314,25 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
             const Text("Select Dockets", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Expanded(
-              child: Obx(() => ListView.builder(
-                itemCount: controller.availableDockets.length,
-                itemBuilder: (context, index) {
-                  var docket = controller.availableDockets[index];
-                  return Obx(() {
-                    bool isSelected = controller.selectedDockets.contains(docket);
-                    return CheckboxListTile(
-                      title: Text("Docket No: ${docket.dockno}"),
-                      subtitle: Text("Bkg Date: ${docket.bkg_Date} | Pkgs: ${docket.pkgsno}"),
-                      value: isSelected,
-                      onChanged: (val) => controller.toggleDocketSelection(docket),
-                    );
-                  });
-                },
-              )),
+              child: Obx(
+                () => ListView.builder(
+                  itemCount: controller.availableDockets.length,
+                  itemBuilder: (context, index) {
+                    var docket = controller.availableDockets[index];
+                    return Obx(() {
+                      bool isSelected = controller.selectedDockets.contains(docket);
+                      return CheckboxListTile(
+                        title: Text("Docket No: ${docket.dockno}"),
+                        subtitle: Text("Bkg Date: ${docket.bkg_Date} | Pkgs: ${docket.pkgsno}"),
+                        value: isSelected,
+                        onChanged: (val) => controller.toggleDocketSelection(docket),
+                      );
+                    });
+                  },
+                ),
+              ),
             ),
-            ElevatedButton(
-              onPressed: () => Get.back(),
-              child: const Text("Done"),
-            )
+            ElevatedButton(onPressed: () => Get.back(), child: const Text("Done")),
           ],
         ),
       ),

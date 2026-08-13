@@ -248,10 +248,10 @@ class _DashBordScreenState extends State<DashBordScreen> {
                                 dashBordMenuEnum = DashBordMenuEnum.drsGenerate;
                                 Get.toNamed(AppRoutes.drsGenerateScreen);
                               },
-                            ),
-                          // else if (module == 'thc')
+                            )
+                          else if (module == 'thc')
                             DashBoardContainer(
-                              text: 'THC',
+                              text: 'THC Generate',
                               icon: const HugeIcon(
                                 icon: HugeIcons.strokeRoundedDeliveryTruck02,
                                 color: Color(0xff232F34),
@@ -260,6 +260,14 @@ class _DashBordScreenState extends State<DashBordScreen> {
                               ontap: () {
                                 dashBordMenuEnum = DashBordMenuEnum.thc;
                                 Get.toNamed(AppRoutes.thcGenerateScreen);
+                              },
+                            )
+                          else if (module == 'gcn')
+                            DashBoardContainer(
+                              text: 'GCN',
+                              icon: const HugeIcon(icon: HugeIcons.strokeRoundedNote01, color: Color(0xff232F34), size: 40),
+                              ontap: () {
+                                TmsToast.msg('Coming Soon');
                               },
                             ),
                       ],

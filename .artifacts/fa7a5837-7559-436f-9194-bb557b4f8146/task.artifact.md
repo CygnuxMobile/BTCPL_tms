@@ -1,4 +1,5 @@
-- [x] Add imports and helper methods for Part B process in `thc_generate_controller.dart`.
-- [x] Update `submitTHC` success dialog to show Part B button.
-- [x] Port dialog methods (`showPartBDetailsDialog`, `showConsolidatedDialog`) from `DRSGenerateController`.
-- [x] Verify the integration.
+- [x] Update `checkValidSerialData` to allow dockets with empty `bcserials`.
+- [x] Update `docketManifestAdd` logic for direct docket submission.
+- [x] Update `countScan` to handle empty serial lists.
+- [x] Update `ManifestScreen` UI to disable dialog for box-less dockets.
+- [x] Verify functionality.
