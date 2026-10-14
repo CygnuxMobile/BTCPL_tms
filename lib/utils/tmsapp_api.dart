@@ -54,4 +54,7 @@ class ApiService {
   static String getMFListFromRouteInTHC = '${baseUrl}V1/Operation/GetMFListFromRouteInTHC';
   static String getTripsheetNo = '${baseUrl}V1/Operation/GetTripsheetNo';
   static String getTripSheetDriverDetails = '${baseUrl}V1/Operation/GetTripSheetDriverDetails';
+  static String getTHCForDeparture = '${baseUrl}V1/Operation/GetTHCForDeparture';
+  static String getTHCdetailsForDeparture = '${baseUrl}V1/Operation/GetTHCdetailsForDeparture';
+  static String thcDepartureSubmit = '${baseUrl}V1/Operation/THCDepartureSubmit';
 }

@@ -191,7 +191,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
                           ),
                           TmsText(
-                            text: Pref().getUserName(),
+                            text: Pref().getUserId(),
                             color: Color(0xff585858),
                             fontSize: 22,
                             fontWeight: FontWeight.bold,

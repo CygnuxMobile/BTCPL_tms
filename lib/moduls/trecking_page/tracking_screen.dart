@@ -192,7 +192,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.all(8),
                                   child: Text(
-                                    trackingController.consignee ?? '',
+                                    trackingController.consignee,
                                     style: TextStyle(
                                       fontSize: 15,
                                       color: Color(0xff646D72),

@@ -38,41 +38,60 @@ Drawer drawer(context) {
     child: ListView(
       padding: EdgeInsets.zero,
       children: [
-        DrawerHeader(
-          decoration: const BoxDecoration(
-            color: Colors.transparent,
-          ),
-          child: Column(
-            children: [
-              Container(
-                // margin: const EdgeInsets.all(10.0),
-                width: AppSize.size(context).width * 0.20,
-                height: AppSize.size(context).height * 0.08,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black45,
-                      offset: Offset(0, 2),
-                      blurRadius: 6.0,
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  // margin: const EdgeInsets.all(10.0),
+                  width: AppSize.size(context).width * 0.20,
+                  height: AppSize.size(context).height * 0.08,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black45,
+                        offset: Offset(0, 2),
+                        blurRadius: 6.0,
+                      ),
+                    ],
+                  ),
+                  child: const CircleAvatar(
+                    child: ClipOval(
+                      child: Image(
+                        image: AssetImage('assets/images/launcher-icon-tms.jpg'),
+                        fit: BoxFit.cover,
+                      ),
+                      // child:
                     ),
-                  ],
-                ),
-                child: CircleAvatar(
-                  child: ClipOval(
-                    child: Image(
-                      image: const AssetImage('assets/images/launcher-icon-tms.jpg'),
-                      fit: BoxFit.cover,
-                    ),
-                    // child:
                   ),
                 ),
-              ),
-              Text(Pref().getUserName()),
-              Text(Pref().getCompanyCode()),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  Pref().getUserName(),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'User ID: ${Pref().getUserId()}',
+                  style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w500),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Company: ${Pref().getCompanyCode()}',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
+        const Divider(height: 1),
         Column(
           children: [
             Row(
@@ -579,12 +598,13 @@ Future<void> customBottomSheetArrival(context) async {
                     TmsButton(
                       onPressed: () {
                         if (ctrl1.vehicleNumberController.text.isNotEmpty ||
-                            ctrl1.arrivalsFromDateCtl.text.isNotEmpty &&
-                                ctrl1.arrivalsToDateCtl.text.isNotEmpty) {
+                            (ctrl1.arrivalsFromDateCtl.text.isNotEmpty &&
+                                ctrl1.arrivalsToDateCtl.text.isNotEmpty)) {
                           ctrl1.getThcArrivalsData();
-                          // drawerListController.thcArrivalsPost();
-                          Get.back();
-                          Get.toNamed(AppRoutes.arrivalScreen);
+                          Get.back(); // close bottom sheet
+                          if (Get.currentRoute != AppRoutes.arrivalScreen) {
+                            Get.toNamed(AppRoutes.arrivalScreen);
+                          }
                         } else {
                           TmsToast.msg('Please fill anyone');
                         }

@@ -4,6 +4,7 @@ import 'package:get/get.dart' hide Response;
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import '../../app_routes.dart';
+import '../../model/drs_model/general_master_response.dart';
 import '../../model/stock_update/stock_update_list/stock_update_list_request.dart';
 import '../../model/stock_update/stock_update_list/stock_update_list_response.dart';
 import '../../model/stock_update/stock_update_submit/stock_update_submit_request.dart';
@@ -11,9 +12,11 @@ import '../../model/stock_update/stock_update_submit/stock_update_submit_respons
 import '../../utils/pref.dart';
 import '../../utils/tmsapi_method.dart';
 import '../../utils/tmsapp_api.dart';
+import '../../widgets/custom_dropdown_search.dart';
 import '../../widgets/custom_loader.dart';
 import '../../widgets/stock_update_alert_dialog.dart';
 import '../../widgets/submit_alert_dialog.dart';
+import '../../widgets/tms_button.dart';
 import '../../widgets/tost.dart';
 
 enum StockUpdateEnum {
@@ -55,6 +58,37 @@ class StockUpdateController extends GetxController {
   List<BsSerial> bsSerialListTemp = <BsSerial>[];
   int totalScan = 0;
 
+  // Delivery Process Master Data (DLYPRC)
+  RxList<GeneralMasterList> deliveryProcessList = <GeneralMasterList>[].obs;
+  Rx<GeneralMasterList?> selectedDeliveryProcess = Rx<GeneralMasterList?>(null);
+  RxBool isLoadingDeliveryProcess = false.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchDeliveryProcessList();
+  }
+
+  Future<void> fetchDeliveryProcessList() async {
+    try {
+      isLoadingDeliveryProcess.value = true;
+      String url = "${ApiService.baseUrl}V1/Master/GetGeneralMasterData?CodeType=DLYPRC";
+      WebService.logger.i("Fetching Delivery Process Master: $url");
+      final response = await WebService.tmsGetRequest(url);
+      if (response.statusCode == 200) {
+        GeneralMasterResponse res = generalMasterResponseFromJson(response.data.toString());
+        deliveryProcessList.assignAll(res.generalMasterList);
+        if (deliveryProcessList.isNotEmpty && selectedDeliveryProcess.value == null) {
+          selectedDeliveryProcess.value = deliveryProcessList.first;
+        }
+      }
+    } catch (e) {
+      WebService.logger.e("Error fetching delivery process master", error: e);
+    } finally {
+      isLoadingDeliveryProcess.value = false;
+    }
+  }
+
   stockUpdateListApi(BuildContext context) async {
     AppLoader().show();
     var response = await WebService.tmsPostRequest(
@@ -67,7 +101,7 @@ class StockUpdateController extends GetxController {
           transportMode: 'S',
           baseLocationCode: Pref().getBaseLocation(),
           baseComapnyCode: Pref().getCompanyCode(),
-          baseusername: Pref().getUserName(),
+          baseusername: Pref().getUserId(),
         ),
       ),
     );
@@ -184,7 +218,7 @@ class StockUpdateController extends GetxController {
             wi: "",
             cdelydt: '',
             delyreason: '',
-            dp: '1',
+            dp: selectedDeliveryProcess.value?.codeId ?? '',
             coddodAmount: 0,
             coddodcollected: 0,
             coddod: '',
@@ -231,7 +265,7 @@ class StockUpdateController extends GetxController {
     stockUpdateDetailsTemp = StockUpdateDetails(
       updateDate: DateFormat('d MMMM yyyy').format(DateTime.now()),
       baseLocationCode: Pref().getBaseLocation(),
-      baseUserName: Pref().getUserName(),
+      baseUserName: Pref().getUserId(),
       stockUpdateDetails: stockUpdateDetailList,
       bsSerials: bsSerialListTemp,
     );
@@ -341,5 +375,118 @@ class StockUpdateController extends GetxController {
         TmsToast.msg('Stock update submit error ${error.toString()}');
       }
     }
+  }
+
+  void showDeliveryProcessSelectionBottomSheet(BuildContext context, int inx) async {
+    if (mergeDocketBcSerialList(inx).stockUpdateDetails.isEmpty) {
+      TmsToast.msg('Please scan at-least one number');
+      return;
+    }
+
+    if (deliveryProcessList.isEmpty) {
+      AppLoader().show();
+      await fetchDeliveryProcessList();
+      AppLoader().hide();
+    }
+
+    if (deliveryProcessList.isEmpty) {
+      TmsToast.msg('Could not load delivery process options');
+      return;
+    }
+
+    if (selectedDeliveryProcess.value == null && deliveryProcessList.isNotEmpty) {
+      selectedDeliveryProcess.value = deliveryProcessList.first;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext bc) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(bc).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Select Delivery Process',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xff232F34),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Color(0xff232F34)),
+                        onPressed: () => Get.back(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Please select delivery process to proceed with stock update submission.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 20),
+                  Obx(
+                    () => Dropdown(
+                      text: 'Select Delivery Process'.obs,
+                      list: deliveryProcessList.map((e) => e.codeDesc).toList(),
+                      selectedItem: (selectedDeliveryProcess.value?.codeDesc ?? '').obs,
+                      enabled: true.obs,
+                      isSize: false,
+                      icon: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedDeliveryTruck01,
+                        color: Color(0xff232F34),
+                        size: 25,
+                      ),
+                      onChanged: (val) {
+                        if (val != null) {
+                          for (var item in deliveryProcessList) {
+                            if (item.codeDesc == val) {
+                              selectedDeliveryProcess.value = item;
+                              break;
+                            }
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+                  TmsButton(
+                    text: 'Confirm & Submit',
+                    size: const Size(double.infinity, 50),
+                    onPressed: () {
+                      if (selectedDeliveryProcess.value == null) {
+                        TmsToast.msg('Please select Delivery Process');
+                        return;
+                      }
+                      Get.back();
+                      stockUpdateDetails(context: context, index: inx);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

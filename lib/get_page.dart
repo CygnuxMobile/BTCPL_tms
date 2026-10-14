@@ -35,6 +35,9 @@ import 'moduls/unloading_page/unloading_screen.dart';
 import 'moduls/unloading_page/unloading_screen_bindings.dart';
 import 'moduls/thc_page/thc_generate_screen.dart';
 import 'moduls/thc_page/thc_generate_binding.dart';
+import 'moduls/thc_departure_page/thc_departure_binding.dart';
+import 'moduls/thc_departure_page/thc_departure_list_screen.dart';
+import 'moduls/thc_departure_page/thc_departure_submit_screen.dart';
 
 List<GetPage> getPages = [
   GetPage(
@@ -131,5 +134,14 @@ List<GetPage> getPages = [
     name: AppRoutes.thcGenerateScreen,
     page: () => const THCGenerateScreen(),
     binding: THCGenerateBinding(),
+  ),
+  GetPage(
+    name: AppRoutes.thcDepartureScreen,
+    page: () => const THCDepartureListScreen(),
+    binding: THCDepartureBinding(),
+  ),
+  GetPage(
+    name: AppRoutes.thcDepartureSubmitScreen,
+    page: () => const THCDepartureSubmitScreen(),
   ),
 ];

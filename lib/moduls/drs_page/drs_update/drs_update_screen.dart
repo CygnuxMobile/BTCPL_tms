@@ -155,6 +155,7 @@ class DrsUpdateScreen extends StatelessWidget {
                                 key: deliveredPkgsFromKey,
                                 child: TextFormField(
                                   controller: drsController.deliveredPkgsController,
+                                  readOnly: true,
                                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                   decoration: const InputDecoration(
                                     labelText: 'Enter delivered package ',

@@ -53,17 +53,7 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                     isSize: false,
                     onChanged: (val) {
                       var selected = controller.vendorTypeList.firstWhere((e) => e.vendorType == val);
-                      controller.selectedVendorType.value = selected;
-                      if (selected.vendorType_Code != "XX") {
-                        controller.fetchVendors(selected.vendorType_Code);
-                        controller.manualVendorNameController.clear();
-                        controller.manualVehicleNoController.clear();
-                      } else {
-                        controller.selectedVendor.value = null;
-                        controller.selectedVehicle.value = null;
-                        controller.vendorList.clear();
-                        controller.vehicleList.clear();
-                      }
+                      controller.onVendorTypeChanged(selected);
                     },
                     selectedItem: controller.selectedVendorType.value?.vendorType.obs,
                   ),
@@ -73,7 +63,25 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   if (controller.selectedVendorType.value?.vendorType_Code == "XX") {
                     return Column(
                       children: [
-                        _buildTextField("Manual Vendor Name", controller.manualVendorNameController, icon: HugeIcons.strokeRoundedUser),
+                        Dropdown(
+                          text: "Manual Vendor Name".obs,
+                          list: controller.vendorList.map((e) => e.vendor_Name).toList(),
+                          enabled: (controller.vendorList.isNotEmpty).obs,
+                          isSize: false,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedUser,
+                            color: Color(0xff232F34),
+                            size: 25,
+                          ),
+                          onChanged: (val) {
+                            if (val != null && val.isNotEmpty) {
+                              var selected = controller.vendorList.firstWhere((e) => e.vendor_Name == val);
+                              controller.selectedVendor.value = selected;
+                              controller.manualVendorNameController.text = selected.vendor_Name;
+                            }
+                          },
+                          selectedItem: controller.selectedVendor.value?.vendor_Name.obs,
+                        ),
                         const SizedBox(height: 16),
                         _buildTextField(
                           "Manual Vehicle No.",
@@ -126,17 +134,44 @@ class DRSGenerateScreen extends GetView<DRSGenerateController> {
                   }
                 }),
                 const SizedBox(height: 16),
-                _buildTextField(
-                  "Driver Name",
-                  controller.driverNameController,
-                  icon: HugeIcons.strokeRoundedUser,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter driver name';
-                    }
-                    return null;
-                  },
-                ),
+                Obx(() {
+                  if (controller.isDriverFromMaster) {
+                    return Dropdown(
+                      text: "Select Driver Name".obs,
+                      list: controller.driverList.map((e) => e.driver_Name).toList(),
+                      enabled: (controller.driverList.isNotEmpty).obs,
+                      isSize: false,
+                      icon: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedUser,
+                        color: Color(0xff232F34),
+                        size: 25,
+                      ),
+                      onChanged: (val) {
+                        if (val != null && val.isNotEmpty) {
+                          try {
+                            var selected = controller.driverList.firstWhere((e) => e.driver_Name == val);
+                            controller.selectedDriver.value = selected;
+                            controller.driverNameController.text = selected.driver_Name;
+                            controller.fetchDriverDetails(selected.driver_Name);
+                          } catch (_) {}
+                        }
+                      },
+                      selectedItem: controller.selectedDriver.value?.driver_Name.obs,
+                    );
+                  } else {
+                    return _buildTextField(
+                      "Driver Name",
+                      controller.driverNameController,
+                      icon: HugeIcons.strokeRoundedUser,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter driver name';
+                        }
+                        return null;
+                      },
+                    );
+                  }
+                }),
                 const SizedBox(height: 16),
                 _buildTextField(
                   "Mobile No.",

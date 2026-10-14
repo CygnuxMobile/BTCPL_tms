@@ -1,5 +1,4 @@
-- [x] Update `checkValidSerialData` to allow dockets with empty `bcserials`.
-- [x] Update `docketManifestAdd` logic for direct docket submission.
-- [x] Update `countScan` to handle empty serial lists.
-- [x] Update `ManifestScreen` UI to disable dialog for box-less dockets.
-- [x] Verify functionality.
+- [x] Update `arrival_controller.dart` with `clearData` method and `AppLoader` integration.
+- [x] Update `arrival_screen.dart` to clear data on back navigation using `PopScope`.
+- [x] Update `custom_drawer.dart` to handle loading during filter search.
+- [x] Verify the loader and data clearing behavior.

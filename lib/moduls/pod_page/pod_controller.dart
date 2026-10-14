@@ -40,7 +40,7 @@ class PodUploadController extends GetxController {
           url: ApiService.getPodList,
           body: getPodListReqToJson(GetPodListReq(
               brcd: Pref().getBaseLocation(),
-              userName: Pref().getUserName(),
+              userName: Pref().getUserId(),
               companyCode: Pref().getCompanyCode(),
               fromDate: formDate.value.text,
               toDate: toDate.value.text,

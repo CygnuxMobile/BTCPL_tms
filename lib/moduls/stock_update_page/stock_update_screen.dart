@@ -190,9 +190,9 @@ class _StockUpdateState extends State<StockUpdate> {
                     text: 'Submit',
                     size: const Size(double.infinity, 50),
                     onPressed: () {
-                      stockUpdateController.stockUpdateDetails(
-                        context: context,
-                        index: listIndex(context),
+                      stockUpdateController.showDeliveryProcessSelectionBottomSheet(
+                        context,
+                        listIndex(context),
                       );
                     },
                   ),

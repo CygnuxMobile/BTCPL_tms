@@ -298,7 +298,7 @@ class DRSController extends GetxController {
           commDelyDt: drsDetailList[index].commDelyDt,
           delydate: DateAndTimeFormat().formattedDate,
           delytime: DateAndTimeFormat().formattedDate,
-          delyperson: Pref().getUserName(),
+          delyperson: Pref().getUserId(),
           pkgsdelivered: int.parse(deliveredPkgsController.text),
           remark: drsRemarkController.text,
           hDcboReason: reason!,
@@ -336,7 +336,7 @@ class DRSController extends GetxController {
         ),
       ],
       loadingCharge: 0,
-      baseUserName: Pref().getUserName(),
+      baseUserName: Pref().getUserId(),
     );
   }
 
@@ -365,7 +365,7 @@ class DRSController extends GetxController {
               updateDrsApi(context: context, drsId: tapDrsNo!);
             },
             onTapText: 'Done',
-            isPartBShow: true,
+            isPartBShow: false,
             partBTap: () {
               updatePartBApi(context: context, docNo: tapDrsNo!);
             },

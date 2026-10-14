@@ -16,7 +16,7 @@ abstract class AppEnvironments {
 
     baseurl = "http://43.248.56.36:8080/"; //bhor
 
-    version = 'v 03.06.26';
+    version = 'v 10.13.26';
     dashBordList = [
       'quickDocket',
       'gcn',
@@ -27,10 +27,11 @@ abstract class AppEnvironments {
       'unloadingSheet',
       'attendance',
       'tracking',
-      'drs',
+      'drsUpdate',
       'drsGenerate',
       'prq',
       'thc',
+      'thcDeparture',
     ];
   }
 }

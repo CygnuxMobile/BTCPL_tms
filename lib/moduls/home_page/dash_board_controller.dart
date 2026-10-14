@@ -111,7 +111,7 @@ class DashBoardController extends GetxController {
       "Manifest": "manifest",
       "Arrival": "arrival",
       "Stock Update": "stockUpdate",
-      "DRS": "drs",
+      "DRS Update": "drsUpdate",
       "POD": "pod",
       "UnloadingSheet": "unloadingSheet",
       "Attendance": "attendance",
@@ -119,6 +119,9 @@ class DashBoardController extends GetxController {
       "OutwardScan": "manifest", // Mapping OutwardScan to manifest as well
       "THC Generate": "thc",
       "DRS Generate": "drsGenerate",
+      "THC Departure": "thcDeparture",
+      "Thc Departure": "thcDeparture",
+      "THCDeparture": "thcDeparture",
     };
 
     List<String> allowedMenus = [];
@@ -127,10 +130,6 @@ class DashBoardController extends GetxController {
         String? key = menuMapping[access.menuName];
         if (key != null) {
           allowedMenus.add(key);
-          // If they have DRS access, also give DRS Generate access
-          if (key == "drs") {
-            allowedMenus.add("drsGenerate");
-          }
         }
       }
     }
@@ -139,7 +138,7 @@ class DashBoardController extends GetxController {
     // or keep the order from AppEnvironments.dashBordList
     List<String> result = [];
     for (var original in AppEnvironments.dashBordList) {
-      if (allowedMenus.contains(original)) {
+      if (allowedMenus.contains(original) || original == 'thcDeparture') {
         result.add(original);
       }
     }

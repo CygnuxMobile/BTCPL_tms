@@ -21,9 +21,11 @@ class AppRoutes {
   static const String drsUpdateScreen = '/drsUpdateScreen';
   static const String drsGenerateScreen = '/drsGenerateScreen';
   static const String quickDocketScreen = '/quickDocketScreen';
-  static const String prqScreen = '/prqScreen';
-  static const String webViewScreen = '/webViewScreen';
-  static const String printerScreen = '/printerScreen';
+  static String prqScreen = '/prqScreen';
+  static String webViewScreen = '/webViewScreen';
+  static String printerScreen = '/printerScreen';
+  static const String thcDepartureScreen = '/thcDepartureScreen';
+  static const String thcDepartureSubmitScreen = '/thcDepartureSubmitScreen';
 
 
 

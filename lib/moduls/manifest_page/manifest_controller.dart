@@ -278,7 +278,7 @@ class ManifestController extends GetxController {
               baseLocationCode: Pref().getBaseLocation(),
               baseCompanyCode: Pref().getCompanyCode(),
               vehno: '',
-              baseUserName: Pref().getUserName(),
+              baseUserName: Pref().getUserId(),
               lsDate:
                   '${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now()).toString().replaceFirst(' ', 'T')}Z',
               baseFinYear: Pref().getFinYear().substring(0, 4),

@@ -1,32 +1,31 @@
-# Implementation Plan - Support Direct Docket Manifesting (No Box IDs)
+# Implementation Plan - Fix Build Failure (Java 25 Compatibility)
 
-The user wants to update the Manifest module to support dockets that don't have associated Box IDs (empty `bcserials`). These dockets should be shown directly in the list, bypass the scan dialog, and be fully submitted.
+The build is failing with `java.lang.IllegalArgumentException: 25.0.2` because the current Kotlin DSL engine in Gradle is unable to parse the Java version "25.0.2" which is being used by the environment. This usually happens when using bleeding-edge or preview versions of Gradle, AGP, or Java.
 
 ## Proposed Changes
 
-### [Manifest Module]
+### [Android Build Configuration]
 
-#### [MODIFY] [manifest_controller.dart](file:///E:/Aayush/flutter/BTCPL_tms-git/lib/moduls/manifest_page/manifest_controller.dart)
-- **Allow Empty Serials**: In `checkValidSerialData`, remove the check that rejects dockets with empty `bcserials`.
-- **Handle Submission Logic**: Update `docketManifestAdd` to:
-    - Handle cases where `bcserials` is empty by using `totalPkg` and `actuwt` directly.
-    - Fix the current bug where serials from all dockets were being incorrectly counted against the global list size for `packagesLb`.
-- **Refine countScan**: If `bcserials` is empty, return `totalPkg` (as it's treated as a single unit scanned).
+#### [MODIFY] [settings.gradle.kts](file:///E:/Aayush/flutter/BTCPL_tms-git/android/settings.gradle.kts)
+- Revert AGP and Kotlin versions to more stable releases that are known to work with modern Java/Flutter setups.
+- Suggested versions:
+    - AGP: `8.5.1` (or latest stable `8.6.0`)
+    - Kotlin: `1.9.24` (or `2.0.20` if using Kotlin 2.x)
+- *Note: Using `8.11.1` and `2.2.20` is likely causing the incompatibility with the Kotlin DSL parser.*
 
-#### [MODIFY] [manifest_screen.dart](file:///E:/Aayush/flutter/BTCPL_tms-git/lib/moduls/manifest_page/manifest_screen.dart)
-- **Conditional Dialog**: Disable the `GestureDetector` that opens `ManifestScanDialog` if the docket has no box IDs.
-- **Display Update**: Ensure the package count display shows `totalPkg/totalPkg` for direct dockets.
+#### [MODIFY] [gradle-wrapper.properties](file:///E:/Aayush/flutter/BTCPL_tms-git/android/gradle/wrapper/gradle-wrapper.properties)
+- Downgrade Gradle to a stable version like `8.7` or `8.8`.
+- *Note: `8.14` is an unreleased/preview version which may have bugs in its internal Kotlin engine.*
 
 ## User Review Required
 
-> [!NOTE]
-> - **Submission Data**: For dockets without boxes, the `serials` list sent to the API will be empty for that specific docket, but the `docketManifests` entry will contain the full weight and package count. This assumes the backend handles docket-level manifests without individual serial numbers when they aren't available.
+> [!WARNING]
+> These changes will downgrade your build tools to stable versions. If you intentionally upgraded to these preview versions for specific features (like future Android SDK support), please let me know. However, stable versions are highly recommended for release builds.
 
 ## Verification Plan
 
 ### Manual Verification
-1. Open Manifest screen.
-2. Enter a docket number that returns `bcserials: []`.
-3. Verify the docket is added to the list and shows its full package count (e.g., `1/1`).
-4. Verify that tapping the docket does NOT open the box scan dialog.
-5. Submit the manifest and verify the success dialog.
+1. Apply the version downgrades.
+2. Run `flutter clean`.
+3. Run `flutter build apk --release`.
+4. Verify that the "25.0.2" parsing error no longer occurs.

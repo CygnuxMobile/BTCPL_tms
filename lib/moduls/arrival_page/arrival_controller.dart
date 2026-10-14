@@ -46,7 +46,7 @@ class ArrivalController extends GetxController {
               baseLocationCode: Pref().getBaseLocation(),
               toDate: arrivalsToDateCtl.text,
               baseComapnyCode: Pref().getCompanyCode(),
-              baseusername: Pref().getUserName()),
+              baseusername: Pref().getUserId()),
         ),
         options: Options(method: 'POST', headers: {}, responseType: ResponseType.plain),
       );
@@ -73,6 +73,15 @@ class ArrivalController extends GetxController {
     }
   }
 
+  void clearData() {
+    thcArrivalsData.clear();
+    vehicleNumberController.clear();
+    incomingRemarkCtrl.clear();
+    closingKMCtrl.clear();
+    dropdownValue.value = 'Ok';
+    arrivalDataStatus(DataStatus.completed);
+  }
+
   ///ThcArrival Submit Request
   ThcArrivalSubmitRequsetData(index) async {
     print('--------------${Pref().getBaseLocation()}');
@@ -85,10 +94,10 @@ class ArrivalController extends GetxController {
           brcd: Pref().getBaseLocation(),
           ad: DateFormat.yMd().add_jms().format(DateTime.now()),
           at: DateFormat('hh:mm a').format(DateTime.now()),
-          baseUserName: Pref().getUserName(),
+          baseUserName: Pref().getUserId(),
           isn: 'dav',
           status: '$dropdownValue',
-          closekm: closingKM!,
+          closekm: closingKM ?? 0,
           ir: incomingRemarkCtrl.text,
           transportMode: thcArrivalsData[index].runCat,
           baseCompanyCode: thcArrivalsData[index].companyCode,

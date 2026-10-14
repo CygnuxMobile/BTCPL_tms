@@ -8,7 +8,6 @@ import 'package:loader_overlay/loader_overlay.dart';
 import '../../utils/pref.dart';
 import '../../widgets/app_size.dart';
 import '../../widgets/custom_dropdown_search.dart';
-import '../../widgets/dashboard_widgets/custom_drawer.dart';
 import '../../widgets/tms_button.dart';
 import '../../widgets/tms_normaltext.dart';
 import '../../widgets/tost.dart';
@@ -139,6 +138,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                         },
                         validatorLabel: 'Origin Location',
                         excludeValue: quickDocketController.destinationLocationRx.value,
+                        isOrigin: true,
                       ),
                       _sizedBox12,
                       Padding(
@@ -156,6 +156,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                         },
                         validatorLabel: 'Destination Location',
                         excludeValue: quickDocketController.originLocationRx.value,
+                        isOrigin: false,
                       ),
                       _sizedBox12,
                       Row(
@@ -376,8 +377,9 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
     required Function(String) onChanged,
     required String validatorLabel,
     String? excludeValue,
+    bool isOrigin = false,
   }) {
-    if (Pref().getBranchCode() == 'HQTR') {
+    if (!isOrigin || Pref().getBranchCode() == 'HQTR') {
       return Obx(
         () => Dropdown(
           height: 25.0.obs,

@@ -309,7 +309,7 @@ class QuickDocketController extends GetxController {
   Future<void> docketCheckApi({required BuildContext context}) async {
     appLoader.show();
     String addUrl =
-        '?DocketNo=${docketNoController.text}&LocCode=${Pref().getBaseLocation()}&UserId=${Pref().getUserName()}';
+        '?DocketNo=${docketNoController.text}&LocCode=${Pref().getBaseLocation()}&UserId=${Pref().getUserId()}';
     //docketNoController.text
     var response = await WebService.tmsPostRequest(
       url: ApiService.checkValidDocketNo + addUrl,
@@ -433,7 +433,7 @@ class QuickDocketController extends GetxController {
       currFinYear: Pref().getFinYear(),
       baseCompanyCode: Pref().getCompanyCode(),
       dockno: docketNoController.text,
-      baseUserName: Pref().getUserName(),
+      baseUserName: Pref().getUserId(),
       transPortModel: "2",
       pincode: "",
       toCity: toCityController.text.trim(),

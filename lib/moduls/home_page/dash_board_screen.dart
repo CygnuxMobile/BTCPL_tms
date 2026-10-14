@@ -188,9 +188,9 @@ class _DashBordScreenState extends State<DashBordScreen> {
                                 }
                               },
                             )
-                          else if (module == 'drs')
+                          else if (module == 'drsUpdate')
                             DashBoardContainer(
-                              text: 'DRS',
+                              text: 'DRS Update',
                               icon: const HugeIcon(icon: HugeIcons.strokeRoundedDeliveryTruck01, color: Color(0xff232F34), size: 40),
                               ontap: () {
                                 String? baseLocation = Pref().getBaseLocation();
@@ -260,6 +260,23 @@ class _DashBordScreenState extends State<DashBordScreen> {
                               ontap: () {
                                 dashBordMenuEnum = DashBordMenuEnum.thc;
                                 Get.toNamed(AppRoutes.thcGenerateScreen);
+                              },
+                            )
+                          else if (module == 'thcDeparture')
+                            DashBoardContainer(
+                              text: 'THC Departure',
+                              icon: const HugeIcon(
+                                icon: HugeIcons.strokeRoundedDeliverySent02,
+                                color: Color(0xff232F34),
+                                size: 40,
+                              ),
+                              ontap: () {
+                                String? baseLocation = Pref().getBaseLocation();
+                                if (baseLocation.isEmpty) {
+                                  TmsToast.msg('Please add Location');
+                                } else {
+                                  Get.toNamed(AppRoutes.thcDepartureScreen);
+                                }
                               },
                             )
                           else if (module == 'gcn')

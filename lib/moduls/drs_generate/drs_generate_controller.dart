@@ -60,6 +60,32 @@ class DRSGenerateController extends GetxController {
   var vehicleDetails = Rxn<VehicleDetailItem>();
   var driverDetails = Rxn<DriverDetailsData>();
 
+  bool get isDriverFromMaster {
+    final code = selectedVendorType.value?.vendorType_Code.trim().toUpperCase() ?? "";
+    return code == "XX1" || code == "05" || code == "5";
+  }
+
+  void onVendorTypeChanged(VendorTypeItem selected) {
+    selectedVendorType.value = selected;
+    selectedVendor.value = null;
+    selectedVehicle.value = null;
+    selectedDriver.value = null;
+    driverDetails.value = null;
+    driverNameController.clear();
+    mobileNoController.clear();
+    vendorList.clear();
+    vehicleList.clear();
+    driverList.clear();
+    manualVendorNameController.clear();
+    manualVehicleNoController.clear();
+
+    fetchVendors(selected.vendorType_Code);
+
+    if (isDriverFromMaster) {
+      fetchDrivers("%25");
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -84,22 +110,29 @@ class DRSGenerateController extends GetxController {
   }
 
   Future<void> fetchVendors(String vendorTypeCode) async {
+    appLoader.show();
     try {
+      var body = jsonEncode({
+        "vendor_Type": vendorTypeCode,
+        "location": Pref().getBaseLocation(),
+        "username": Pref().getUserId(),
+        "documentType": "drs"
+      });
+      WebService.logger.i("Fetching Vendors with body: $body");
       var response = await WebService.tmsPostRequest(
         url: ApiService.getVendorsFromVendorType,
-        body: jsonEncode({
-          "vendor_Type": vendorTypeCode,
-          "location": Pref().getBaseLocation(),
-          "username": Pref().getUserId(),
-          "documentType": "2"
-        }),
+        body: body,
       );
       if (response.statusCode == 200) {
+        WebService.logger.d("Vendors Response: ${response.data}");
         var res = vendorListResponseFromJson(response.data);
         vendorList.assignAll(res.data.venderscodes);
       }
     } catch (e) {
+      WebService.logger.e("Error fetching vendors", error: e);
       TmsToast.msg("Error fetching vendors: $e");
+    } finally {
+      appLoader.hide();
     }
   }
 
@@ -138,35 +171,49 @@ class DRSGenerateController extends GetxController {
     }
   }
 
-  Future<void> fetchDrivers(String prefix) async {
+  Future<void> fetchDrivers([String prefix = "%25"]) async {
+    appLoader.show();
     try {
+      final encodedPrefix = prefix == "%25" ? "%25" : Uri.encodeComponent(prefix);
+      WebService.logger.i("Fetching drivers with prefix: $encodedPrefix");
       var response = await WebService.tmsPostRequest(
-        url: "${ApiService.getDriverList}?Prefix=$prefix",
+        url: "${ApiService.getDriverList}?Prefix=$encodedPrefix",
         body: "",
       );
       if (response.statusCode == 200) {
+        WebService.logger.d("Driver List Response: ${response.data}");
         var res = driverListResponseFromJson(response.data);
         driverList.assignAll(res.data);
       }
     } catch (e) {
+      WebService.logger.e("Error fetching drivers", error: e);
       TmsToast.msg("Error fetching drivers: $e");
+    } finally {
+      appLoader.hide();
     }
   }
 
   Future<void> fetchDriverDetails(String driverName) async {
+    appLoader.show();
     try {
+      final encodedName = Uri.encodeComponent(driverName);
+      WebService.logger.i("Fetching driver details for: $driverName");
       var response = await WebService.tmsPostRequest(
-        url: "${ApiService.getDriverDetails}?DriverName=$driverName",
+        url: "${ApiService.getDriverDetails}?DriverName=$encodedName",
         body: "",
       );
       if (response.statusCode == 200) {
+        WebService.logger.d("Driver Details Response: ${response.data}");
         var res = driverDetailsResponseFromJson(response.data);
         driverDetails.value = res.data;
         mobileNoController.text = res.data.mobileno;
         driverNameController.text = res.data.driver_Name;
       }
     } catch (e) {
+      WebService.logger.e("Error fetching driver details", error: e);
       TmsToast.msg("Error fetching driver details: $e");
+    } finally {
+      appLoader.hide();
     }
   }
 
@@ -277,14 +324,19 @@ class DRSGenerateController extends GetxController {
         return;
       }
     } else {
-      if (manualVendorNameController.text.isEmpty) {
-        TmsToast.msg("Please enter vendor name");
+      if (manualVendorNameController.text.isEmpty && selectedVendor.value == null) {
+        TmsToast.msg("Please select vendor name");
         return;
       }
       if (manualVehicleNoController.text.isEmpty) {
         TmsToast.msg("Please enter vehicle number");
         return;
       }
+    }
+
+    if (isDriverFromMaster && selectedDriver.value == null) {
+      TmsToast.msg("Please select a driver");
+      return;
     }
 
     if (driverNameController.text.isEmpty) {
@@ -307,8 +359,8 @@ class DRSGenerateController extends GetxController {
       var request = PrepareDRSRequest(
         drsNo: manualDrsNoController.text,
         drscDate: apiFormattedDate,
-        vendorcode: isMarket ? "8888" : (selectedVendor.value?.vendor_Code ?? ""),
-        vendorname: isMarket ? manualVendorNameController.text : (selectedVendor.value?.vendor_Name ?? ""),
+        vendorcode: isMarket ? (selectedVendor.value?.vendor_Code.isNotEmpty == true ? selectedVendor.value!.vendor_Code : "8888") : (selectedVendor.value?.vendor_Code ?? ""),
+        vendorname: isMarket ? (selectedVendor.value?.vendor_Name.isNotEmpty == true ? selectedVendor.value!.vendor_Name : manualVendorNameController.text) : (selectedVendor.value?.vendor_Name ?? ""),
         vehicleNo: isMarket ? manualVehicleNoController.text : (selectedVehicle.value?.vehno ?? ""),
         vendor_type: selectedVendorType.value?.vendorType_Code ?? "",
         tripsheetno: "",
@@ -333,7 +385,9 @@ class DRSGenerateController extends GetxController {
         fitnessValDt: vehicleDetails.value?.fitnessValDt ?? "",
         wtloaded: 0,
         startKM: vehicleDetails.value?.startKM ?? 0,
-        driver_Id: driverDetails.value?.driver_Id ?? 0,
+        driver_Id: driverDetails.value?.driver_Id != null && driverDetails.value!.driver_Id != 0
+            ? driverDetails.value!.driver_Id
+            : (selectedDriver.value?.driver_Id ?? 0),
         driver_Name: driverNameController.text,
         mobileno: mobileNoController.text,
         license_No: driverDetails.value?.license_No ?? "",
