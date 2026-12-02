@@ -54,8 +54,6 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
 
   GlobalKey<FormState> originLocationFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> destinationLocationFromKey = GlobalKey<FormState>();
-  GlobalKey<FormState> destinationFromKey = GlobalKey<FormState>();
-  GlobalKey<FormState> fromLocationFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> cityFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> fromCityFromKey = GlobalKey<FormState>();
   GlobalKey<FormState> transitModeFromKey = GlobalKey<FormState>();
@@ -169,7 +167,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                         fromLocationDropdown(context),
                       } else ...{
                         Form(
-                          key: fromLocationFromKey,
+                          key: fromCityFromKey,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(5),
@@ -228,7 +226,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                         destinationLocationDropdown(context),
                       } else ...{
                         Form(
-                          key: destinationFromKey,
+                          key: cityFromKey,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(5),
@@ -431,6 +429,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
         selectedItem: selectedValueRx.value.isEmpty ? null : selectedValueRx,
         list: [Pref().getBranchCode()],
         onChanged: (String) {},
+        globalKey: globalKey,
       );
     }
   }
@@ -440,9 +439,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
       () => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Form(
-            key: fromLocationFromKey,
-            child: Dropdown(
+          Dropdown(
               icon: const HugeIcon(
                 icon: HugeIcons.strokeRoundedNote01,
                 color: Color(0xff232F34),
@@ -477,7 +474,6 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                 return null;
               },
             ),
-          ),
           if (quickDocketController.originLocationRx.value.isEmpty)
             const Padding(
               padding: EdgeInsets.only(left: 8, top: 4),
@@ -496,9 +492,7 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
       () => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Form(
-            key: destinationFromKey,
-            child: Dropdown(
+          Dropdown(
               icon: const HugeIcon(
                 icon: HugeIcons.strokeRoundedNote01,
                 color: Color(0xff232F34),
@@ -533,7 +527,6 @@ class _QuickDocketScreenState extends State<QuickDocketScreen> {
                 return null;
               },
             ),
-          ),
           if (quickDocketController.destinationLocationRx.value.isEmpty)
             const Padding(
               padding: EdgeInsets.only(left: 8, top: 4),

@@ -37,6 +37,47 @@ class Dropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      Widget body = Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Row(
+          children: [
+            if (icon != null)
+              icon!
+            else if (image != null)
+              Image(
+                image: AssetImage(image!.value),
+                height: height == null ? 0 : height!.value,
+              )
+            else
+              const HugeIcon(
+                icon: HugeIcons.strokeRoundedDeliveryTruck01,
+                color: Color(0xff232F34),
+                size: 25,
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: DropdownSearch<String>(
+                  enabled: enabled.value,
+                  selectedItem: (selectedItem?.value == "") ? null : selectedItem?.value,
+                  popupProps:
+                      PopupProps.menu(showSearchBox: showSearchBox ?? true),
+                  items: list,
+                  dropdownDecoratorProps: DropDownDecoratorProps(
+                    dropdownSearchDecoration: InputDecoration(
+                      border: InputBorder.none,
+                      hintText: text.value,
+                    ),
+                  ),
+                  onChanged: onChanged,
+                  validator: validator,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
       return Container(
         // height: isSize ? AppSize.size(context).height * 0.07 : null,
         alignment: Alignment.center,
@@ -46,46 +87,7 @@ class Dropdown extends StatelessWidget {
               border: Border.all(color: Colors.grey, width: 1),
               color: Colors.white,
             ),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Row(
-            children: [
-              if (icon != null)
-                icon!
-              else if (image != null)
-                Image(
-                  image: AssetImage(image!.value),
-                  height: height == null ? 0 : height!.value,
-                )
-              else
-                const HugeIcon(
-                  icon: HugeIcons.strokeRoundedDeliveryTruck01,
-                  color: Color(0xff232F34),
-                  size: 25,
-                ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: DropdownSearch<String>(
-                    enabled: enabled.value,
-                    selectedItem: (selectedItem?.value == "") ? null : selectedItem?.value,
-                    popupProps:
-                        PopupProps.menu(showSearchBox: showSearchBox ?? true),
-                    items: list,
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: InputDecoration(
-                        border: InputBorder.none,
-                        hintText: text.value,
-                      ),
-                    ),
-                    onChanged: onChanged,
-                    validator: validator,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: globalKey != null ? Form(key: globalKey, child: body) : body,
       );
     });
   }

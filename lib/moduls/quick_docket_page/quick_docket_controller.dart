@@ -138,38 +138,31 @@ class QuickDocketController extends GetxController {
       }
     }
 
-    if (Pref().getBranchCode() == 'HQTR') {
-      if (noOfPkgsFromKey.currentState!.validate() &&
-          approxWeightFromKey.currentState!.validate() &&
-          originLocationFromKey.currentState!.validate() &&
-          destinationLocationFromKey.currentState!.validate() &&
-          cityFromKey.currentState!.validate() &&
-          fromCityFromKey.currentState!.validate() &&
-          billingTypeFromKey.currentState!.validate() &&
-          billingTypeFromKey.currentState!.validate() &&
-          consignorFromKey.currentState!.validate() &&
-          consigneeFromKey.currentState!.validate()) {
-        if (docketNoController.text.isEmpty) {
-          quickDocketSubmitApi(context: context);
-        } else {
-          docketCheckApi(context: context);
-        }
-      }
-    } else {
-      if (noOfPkgsFromKey.currentState!.validate() &&
-          approxWeightFromKey.currentState!.validate() &&
-          destinationLocationFromKey.currentState!.validate() &&
-          cityFromKey.currentState!.validate() &&
-          fromCityFromKey.currentState!.validate() &&
-          billingTypeFromKey.currentState!.validate() &&
-          billingTypeFromKey.currentState!.validate() &&
-          consignorFromKey.currentState!.validate() &&
-          consigneeFromKey.currentState!.validate()) {
-        if (docketNoController.text.isEmpty) {
-          quickDocketSubmitApi(context: context);
-        } else {
-          docketCheckApi(context: context);
-        }
+    final bool isPkgsValid = noOfPkgsFromKey.currentState?.validate() ?? false;
+    final bool isWeightValid = approxWeightFromKey.currentState?.validate() ?? false;
+    final bool isOriginValid = Pref().getBranchCode() == 'HQTR'
+        ? (originLocationFromKey.currentState?.validate() ?? false)
+        : true;
+    final bool isDestValid = destinationLocationFromKey.currentState?.validate() ?? false;
+    final bool isCityValid = cityFromKey.currentState?.validate() ?? false;
+    final bool isFromCityValid = fromCityFromKey.currentState?.validate() ?? false;
+    final bool isBillingValid = billingTypeFromKey.currentState?.validate() ?? false;
+    final bool isConsignorValid = consignorFromKey.currentState?.validate() ?? false;
+    final bool isConsigneeValid = consigneeFromKey.currentState?.validate() ?? false;
+
+    if (isPkgsValid &&
+        isWeightValid &&
+        isOriginValid &&
+        isDestValid &&
+        isCityValid &&
+        isFromCityValid &&
+        isBillingValid &&
+        isConsignorValid &&
+        isConsigneeValid) {
+      if (docketNoController.text.isEmpty) {
+        quickDocketSubmitApi(context: context);
+      } else {
+        docketCheckApi(context: context);
       }
     }
   }
